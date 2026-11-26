@@ -1,35 +1,38 @@
+/* Dashboard polish with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   https://github.com/heydamir/unslop */
 @layer components {
+    .dashboard-page { --radius-control: .5rem; --radius-panel: .75rem; }
+    .dashboard-page .page-header { @apply mb-6; }
+    .dashboard-page .btn, .dashboard-page .btn-secondary { @apply font-medium; }
+    .dashboard-page svg { width: 1.125rem; height: 1.125rem; }
     .dashboard-filter { @apply mb-6 flex flex-wrap items-end justify-between gap-4; }
     .dashboard-filter-control { @apply min-w-0; }
     .dashboard-filter-control .input { width: 18rem; max-width: 100%; }
     .dashboard-scope { @apply pb-3 text-xs leading-5 text-slate-600; }
     .dashboard-summary { @apply mb-4 grid grid-cols-4 overflow-hidden; }
-    .dashboard-summary > div { @apply min-w-0 p-5; }
-    .dashboard-summary > div:first-child { background: var(--brand-dark); color: #fff; }
-    .dashboard-summary > div:first-child dt, .dashboard-summary > div:first-child p { color: #bed3c6; }
-    .dashboard-summary > div:first-child .dashboard-stat-number { color: #fff; }
-    .dashboard-summary > div:last-child { border-top: 3px solid var(--warning); padding-top: calc(1.25rem - 3px); }
+    .dashboard-summary > div { @apply min-w-0 p-6; }
+    .dashboard-summary > div:last-child .dashboard-stat-number { color: var(--warning); }
     .dashboard-summary > div + div { border-left: 1px solid var(--peserta-border); }
-    .dashboard-summary dt { @apply text-xs font-medium leading-5 text-slate-600; }
+    .dashboard-summary dt { @apply text-[13px] font-normal leading-5 text-slate-600; }
     .dashboard-summary dd { @apply mt-3; }
-    .dashboard-stat-number { @apply block text-4xl leading-tight font-semibold tracking-tight tabular-nums; color: var(--peserta-primary); }
+    .dashboard-stat-number { @apply block text-[32px] leading-10 font-medium tabular-nums; color: var(--peserta-primary); }
     .dashboard-stat-number > span { @apply text-sm font-normal text-slate-600; }
     .dashboard-summary p { @apply mt-2 text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
-    .dashboard-summary a { @apply mt-1 inline-flex min-h-11 items-center text-xs font-medium hover:underline hover:underline-offset-4; color: var(--peserta-accent); }
+    .dashboard-summary a { @apply mt-2 inline-flex min-h-5 items-center text-xs font-medium hover:underline hover:underline-offset-4; color: var(--peserta-accent); }
     .dashboard-research-note { @apply mb-6 text-xs leading-5 text-slate-600; }
-    .dashboard-visuals { @apply mb-6 grid min-w-0 gap-6; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .dashboard-visuals { @apply mb-6 grid min-w-0 gap-6; grid-template-columns: minmax(0, 1.5fr) minmax(22rem, 1fr); }
     .dashboard-chart-section { @apply flex min-w-0 flex-col; }
-    .dashboard-section-heading { @apply border-b border-slate-200 px-5 pt-5 pb-4; }
-    .dashboard-section-heading h2 { @apply text-base font-semibold leading-6 tracking-tight; color: var(--peserta-primary); }
+    .dashboard-section-heading { @apply border-b border-slate-200 px-6 pt-6 pb-4; }
+    .dashboard-section-heading h2 { @apply text-base font-medium leading-6; color: var(--peserta-primary); }
     .dashboard-section-heading p { @apply mt-1 text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
-    .dashboard-chart-scroll { @apply relative mt-4 overflow-y-auto px-4; max-height: 24rem; }
-    .dashboard-bar-frame { position: relative; min-width: 0; }
-    .dashboard-status-frame { @apply relative mt-4 h-52 px-4; }
+    .dashboard-chart-scroll { @apply relative mt-6 overflow-y-auto px-6; max-height: 24rem; }
+    .dashboard-bar-frame { position: relative; min-width: 0; min-height: 17rem; }
+    .dashboard-status-frame { @apply relative mt-6 h-56 px-6; }
     .dashboard-donut-frame { @apply relative mx-auto size-52 max-w-full; }
-    .dashboard-chart-caption { @apply px-5 pt-3 pb-4 text-xs leading-5 text-slate-600; }
+    .dashboard-chart-caption { @apply px-6 pt-4 pb-5 text-xs leading-5 text-slate-600; }
     .dashboard-chart-empty { @apply flex min-h-40 flex-col items-center justify-center gap-3 px-5 py-6 text-center text-sm leading-6 text-slate-600; }
     .dashboard-chart-error { @apply mx-5 my-4 border-l-2 border-amber-600 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900; }
-    .dashboard-actual-legend { @apply mx-5 grid gap-3 pt-4 text-sm; }
+    .dashboard-actual-legend { @apply mx-6 grid gap-3 pt-4 text-sm; }
     .dashboard-actual-legend > div { @apply flex items-center justify-between gap-3; }
     .dashboard-actual-legend dt { @apply flex items-center gap-2 text-xs text-slate-600; }
     .dashboard-actual-legend dt > span { @apply size-2.5 shrink-0 rounded-xs; }
@@ -40,20 +43,22 @@
     .dashboard-actual-legend dd { @apply text-xs font-semibold tabular-nums; }
     .dashboard-data-details { margin-top: auto; border-top: 1px solid var(--peserta-border); }
     .dashboard-page summary { @apply cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600; }
-    .dashboard-data-details > summary { @apply px-5 py-4; }
+    .dashboard-data-details > summary { @apply px-6 py-4; }
+    .dashboard-data-details[open] > summary, .dashboard-model-details[open] > summary { background: var(--surface-muted); }
+    .dashboard-data-details > summary:hover, .dashboard-model-details > summary:hover { color: var(--brand); }
     .dashboard-detail-table { width: 100%; min-width: 86rem; }
     .dashboard-detail-table th, .dashboard-detail-table td { @apply px-4 py-3 text-xs tracking-normal normal-case; }
     .dashboard-detail-table thead { background: var(--surface-muted); }
     .dashboard-detail-table tbody th { @apply max-w-64 whitespace-normal text-sm font-medium; overflow-wrap: anywhere; }
     .dashboard-predictions { @apply mb-6; }
     .dashboard-predictions-heading { @apply flex flex-wrap items-center justify-between gap-3; }
-    .dashboard-prediction-layout { @apply grid min-w-0 items-center gap-8 p-5; grid-template-columns: minmax(13rem, .65fr) minmax(0, 1.35fr); }
+    .dashboard-prediction-layout { @apply grid min-w-0 items-center gap-8 p-6; grid-template-columns: minmax(13rem, .65fr) minmax(0, 1.35fr); }
     .dashboard-prediction-layout-empty { grid-template-columns: minmax(0, 1fr); }
     .dashboard-prediction-overview { @apply min-w-0; max-width: 42rem; }
     .dashboard-prediction-summary { @apply grid grid-cols-2 gap-4 border-b border-slate-200 pb-4; }
     .dashboard-prediction-summary > div { min-width: 0; }
     .dashboard-prediction-summary dt { @apply text-xs leading-5 text-slate-600; }
-    .dashboard-prediction-summary dd { @apply mt-1 text-3xl leading-tight font-semibold tracking-tight tabular-nums; }
+    .dashboard-prediction-summary dd { @apply mt-2 text-[32px] leading-10 font-medium tabular-nums; }
     .dashboard-prediction-summary dd span { @apply text-xs font-normal tracking-normal text-slate-600; }
     .dashboard-prediction-legend { @apply mt-5 grid gap-4 text-sm; }
     .dashboard-prediction-legend > div { @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3; }
@@ -61,13 +66,15 @@
     .dashboard-prediction-legend dd { @apply whitespace-nowrap leading-6 text-slate-600 tabular-nums; }
     .dashboard-prediction-legend dd strong { @apply font-semibold text-slate-900; }
     .dashboard-prediction-empty { @apply mt-5 text-sm leading-6 text-slate-600; }
-    .dashboard-recent > div { @apply flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm; }
+    .dashboard-recent > div { @apply flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-sm; }
     .dashboard-recent > div + div { border-top: 1px solid var(--peserta-border); }
     .dashboard-recent p { @apply mt-1 text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
     .dashboard-recent a { overflow-wrap: anywhere; }
-    .dashboard-model-details > summary { @apply px-5 py-4; color: var(--peserta-primary); }
+    .dashboard-model-details > summary { @apply px-6 py-4; color: var(--peserta-primary); }
     .dashboard-model-details > summary span { @apply mt-1 block text-xs font-normal leading-5 text-slate-600; overflow-wrap: anywhere; }
-    .dashboard-model-body { @apply border-t p-5; border-color: var(--peserta-border); }
+    .dashboard-model-body { @apply border-t p-6; border-color: var(--peserta-border); }
+    .dashboard-page .metric-strip dd { @apply font-medium tracking-normal; }
+    .dashboard-page .feature-bars dd { @apply font-medium; }
     .dashboard-model-grid { @apply grid min-w-0 grid-cols-2 gap-6; }
     .dashboard-model-grid > div { min-width: 0; }
     .dashboard-confusion-table { @apply w-full; min-width: 23rem; }
@@ -89,6 +96,10 @@
         .dashboard-scope { @apply pb-0; }
     }
 
+    @media (pointer: coarse) {
+        .dashboard-summary a { min-height: 44px; }
+    }
+
     @media (max-width: 639px) {
         .dashboard-prediction-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
         .dashboard-prediction-overview { width: 100%; }
@@ -100,6 +111,7 @@
         .dashboard-model-body, .dashboard-prediction-layout { @apply p-4; }
         .dashboard-section-heading { @apply px-4; }
         .dashboard-chart-caption, .dashboard-recent > div { @apply px-4; }
+        .dashboard-chart-scroll, .dashboard-status-frame, .dashboard-data-details > summary, .dashboard-model-details > summary { @apply px-4; }
         .dashboard-actual-legend { @apply mx-4; }
         .dashboard-prediction-summary dd { @apply text-2xl; }
         .dashboard-prediction-legend { @apply text-xs; }

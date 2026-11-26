@@ -19,6 +19,17 @@
                 </select>
             </div>
         </div>
+        <div class="mt-6">
+            <label class="label" for="kurikulum_id">Kurikulum angkatan</label>
+            <select name="kurikulum_id" id="kurikulum_id" class="input" @disabled(($angkatan->status_angkatan === 'selesai' || $angkatan->kurikulum_dikunci_pada !== null) && $angkatan->kurikulum_id)>
+                <option value="">Belum ditetapkan</option>
+                @foreach ($kurikulum as $item)
+                    <option value="{{ $item->id }}" @selected((string) old('kurikulum_id', $angkatan->kurikulum_id) === (string) $item->id)>{{ $item->nama }} · {{ $item->versi }}</option>
+                @endforeach
+            </select>
+            <p class="mt-2 text-xs text-slate-500">Pilih versi sesuai kurikulum yang diikuti angkatan. Kurikulum angkatan yang sudah selesai tidak dapat diganti.</p>
+            @error('kurikulum_id')<p class="mt-1 text-xs text-rose-700">{{ $message }}</p>@enderror
+        </div>
         <div class="form-actions mt-8">
             <button class="btn" type="submit">Simpan angkatan</button>
             <a href="{{ route('angkatan.index') }}" class="btn-secondary">Batal</a>

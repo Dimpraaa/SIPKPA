@@ -29,6 +29,7 @@ class AngkatanRequest extends FormRequest
             'tanggal_mulai' => ['required', 'date'],
             'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'status_angkatan' => ['required', 'in:berjalan,selesai'],
+            'kurikulum_id' => ['nullable', 'integer', 'exists:kurikulum_pkpa,id'],
         ];
     }
 }

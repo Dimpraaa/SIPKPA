@@ -4,6 +4,7 @@ use App\Http\Controllers\AngkatanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KhsController;
+use App\Http\Controllers\KurikulumController;
 use App\Http\Controllers\LaporanModelController;
 use App\Http\Controllers\LaporanPesertaController;
 use App\Http\Controllers\ModelMlController;
@@ -22,6 +23,7 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/angkatan', [AngkatanController::class, 'index'])->name('angkatan.index');
+    Route::get('/kurikulum', [KurikulumController::class, 'index'])->name('kurikulum.index');
     Route::get('/peserta', [PesertaController::class, 'index'])->name('peserta.index');
     Route::get('/eksperimen-model', [ModelMlController::class, 'index'])->name('model.index');
     Route::get('/prediksi', [PrediksiController::class, 'index'])->name('prediksi.index');
@@ -34,6 +36,7 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
     Route::get('/peserta/{peserta}/khs', KhsController::class)->name('peserta.khs');
 
     Route::middleware('role:admin_akademik')->group(function (): void {
+        Route::resource('kurikulum', KurikulumController::class)->except(['index', 'show'])->parameters(['kurikulum' => 'kurikulum']);
         Route::resource('angkatan', AngkatanController::class)->except(['index', 'show'])->parameters(['angkatan' => 'angkatan']);
         Route::get('/penilaian/import', [PenilaianImportController::class, 'create'])->name('penilaian.import');
         Route::post('/penilaian/import', [PenilaianImportController::class, 'store'])->name('penilaian.import.store');
@@ -45,4 +48,6 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
         Route::post('/angkatan/{angkatan}/prediksi', [PrediksiController::class, 'angkatan'])->name('prediksi.angkatan');
     });
     Route::get('/peserta/{peserta}', [PesertaController::class, 'show'])->name('peserta.show');
+    Route::get('/angkatan/{angkatan}', [AngkatanController::class, 'show'])->name('angkatan.show');
+    Route::get('/kurikulum/{kurikulum}', [KurikulumController::class, 'show'])->name('kurikulum.show');
 });

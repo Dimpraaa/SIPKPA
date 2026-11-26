@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(KurikulumSeeder::class);
         fake()->seed(20261107);
         fake()->unique(true);
 

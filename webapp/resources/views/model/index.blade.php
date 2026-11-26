@@ -29,6 +29,10 @@
     <section data-pagination-region="eksperimen-model">
     <div data-pagination-content class="grid gap-6">
         @forelse ($models as $model)
+            @php
+                $totalData = $model->jumlah_data_latih + $model->jumlah_data_uji;
+                $persenLatih = $totalData > 0 ? (int) round($model->jumlah_data_latih / $totalData * 100) : null;
+            @endphp
             <article @class(['panel overflow-hidden', 'model-record-active' => $model->is_active])>
                 <div class="flex flex-wrap items-start justify-between gap-4 p-6">
                     <div class="flex flex-wrap items-start gap-3">
@@ -51,7 +55,7 @@
                     <div class="flex gap-1"><dt>Pohon:</dt><dd class="font-semibold tabular-nums">{{ $model->n_estimators }}</dd></div>
                     <div class="flex gap-1"><dt>Kedalaman:</dt><dd class="font-semibold tabular-nums">{{ $model->max_depth ?? 'Tanpa batas' }}</dd></div>
                     <div class="flex gap-1"><dt>Kriteria:</dt><dd class="font-semibold">{{ $model->criterion }}</dd></div>
-                    <div class="flex gap-1"><dt>Data latih / uji:</dt><dd class="font-semibold tabular-nums">{{ $model->jumlah_data_latih }} / {{ $model->jumlah_data_uji }}</dd></div>
+                    <div class="flex gap-1"><dt>Rasio latih : uji (%):</dt><dd class="font-semibold tabular-nums">{{ $persenLatih !== null ? $persenLatih.' : '.(100 - $persenLatih) : 'Belum tersedia' }}</dd></div>
                 </dl>
 
                 <dl class="metric-strip">

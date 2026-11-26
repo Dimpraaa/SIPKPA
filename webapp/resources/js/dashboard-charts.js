@@ -3,6 +3,15 @@ import { categoryAxis, chartColors, chartDefaults, chartNumber, directLabels, do
 
 export function dashboardChartConfigs(data) {
     const options = chartDefaults();
+    const academicAxis = valueAxis('Nilai akhir rata-rata · skala 0–100', 100);
+    const participantAxis = valueAxis('Jumlah peserta');
+    const academicCategories = categoryAxis();
+    const statusCategories = categoryAxis(18);
+    for (const axis of [academicAxis, participantAxis]) {
+        axis.ticks.font.size = 11;
+        axis.title.font.size = 11;
+    }
+    for (const axis of [academicCategories, statusCategories]) axis.ticks.font.size = 12;
     const actualTotal = data.aktual.values.reduce((sum, value) => sum + Number(value), 0);
     const participantTooltip = {
         ...options.plugins.tooltip,
@@ -41,8 +50,8 @@ export function dashboardChartConfigs(data) {
                     } },
                 },
                 scales: {
-                    x: valueAxis('Nilai akhir rata-rata · skala 0–100', 100),
-                    y: categoryAxis(),
+                    x: academicAxis,
+                    y: academicCategories,
                 },
             },
         },
@@ -57,7 +66,7 @@ export function dashboardChartConfigs(data) {
                 ...options,
                 indexAxis: 'y',
                 layout: { padding: { right: 92 } },
-                scales: { x: valueAxis('Jumlah peserta'), y: categoryAxis(18) },
+                scales: { x: participantAxis, y: statusCategories },
                 plugins: {
                     ...options.plugins,
                     directLabels: { format: (value) => `${chartNumber(value, 0)} · ${chartNumber(actualTotal > 0 ? value / actualTotal * 100 : 0, 1)}%` },

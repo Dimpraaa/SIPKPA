@@ -90,13 +90,16 @@
     .brand-wordmark { @apply block text-xl font-semibold tracking-[.04em] text-white; }
     .brand-wordmark > span { @apply mt-0.5 block text-[9px] font-medium tracking-[.3em]; color: #b8cec1; }
     .sidebar-caption { @apply mt-5 px-3 text-[11px] leading-5; color: #9bb7a8; }
-    .sidebar-section-label { @apply mt-8 mb-3 px-3 text-[9px] font-semibold tracking-[.18em] uppercase; color: #98b3a4; }
+    .sidebar-section-label { @apply mt-6 mb-2 px-3 text-xs font-medium leading-5; color: #98b3a4; }
     .sidebar-nav { @apply grid gap-1; }
-    .sidebar-link { @apply relative flex min-h-11 items-center gap-3 border-l-2 border-transparent px-3 py-2.5 text-[13px] font-medium transition-colors; border-radius: 0 var(--radius-control) var(--radius-control) 0; color: #c9dcd0; }
+    .sidebar-link { @apply relative flex min-h-9 items-center gap-2 border-l-2 border-transparent px-3 py-2 text-[13px] font-medium transition-colors; border-radius: 0 var(--radius-control) var(--radius-control) 0; color: #c9dcd0; }
     .sidebar-link svg { width: 1.125rem; height: 1.125rem; color: #91b29f; }
     .sidebar-link:hover { background: #1a4034; color: #fff; }
     .sidebar-link[aria-current='page'] { color: #fff; background: #235342; border-left-color: #d5bc82; }
     .sidebar-link[aria-current='page'] svg { color: #d5bc82; }
+    @media (pointer: coarse), (max-width: 1023px) {
+        .sidebar-link { min-height: 44px; }
+    }
     .sidebar-account { @apply mt-auto border-t px-3 pt-5; border-color: #355447; }
     .sidebar-account p:last-child { color: #adc6b7; }
     .account-initial { @apply flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold; background: #2b5141; color: #e4d0a4; }

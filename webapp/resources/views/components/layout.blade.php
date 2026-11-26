@@ -37,6 +37,7 @@
             @foreach ([
                 'dashboard' => ['Dasbor', 'dashboard'],
                 'angkatan.index' => ['Angkatan PKPA', 'calendar'],
+                'kurikulum.index' => ['Kurikulum PKPA', 'clipboard'],
                 'peserta.index' => ['Peserta & Penilaian', 'users'],
                 'model.index' => ['Eksperimen Model', 'model'],
                 'prediksi.index' => ['Prediksi Kelulusan', 'prediction'],
