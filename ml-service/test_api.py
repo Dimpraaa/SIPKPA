@@ -118,14 +118,15 @@ class RandomForestApiTest(unittest.TestCase):
                 np.testing.assert_array_equal(actual_labels, reference.predict(x_test))
 
                 pairs = list(zip(y_test, actual_labels))
-                tp = sum(actual == 1 and predicted == 1 for actual, predicted in pairs)
-                tn = sum(actual == 0 and predicted == 0 for actual, predicted in pairs)
-                fp = sum(actual == 0 and predicted == 1 for actual, predicted in pairs)
-                fn = sum(actual == 1 and predicted == 0 for actual, predicted in pairs)
+                tp = sum(actual == 0 and predicted == 0 for actual, predicted in pairs)
+                tn = sum(actual == 1 and predicted == 1 for actual, predicted in pairs)
+                fp = sum(actual == 1 and predicted == 0 for actual, predicted in pairs)
+                fn = sum(actual == 0 and predicted == 1 for actual, predicted in pairs)
                 self.assertGreater(tp, 0)
                 self.assertGreater(tn, 0)
                 self.assertGreater(fp + fn, 0)
                 self.assertEqual(trained["confusion_matrix"], {"TP": tp, "TN": tn, "FP": fp, "FN": fn})
+                self.assertEqual(trained["kelas_positif"], "Tidak Lulus")
                 self.assertEqual(trained["akurasi"], round(100 * (tp + tn) / 40, 2))
                 self.assertEqual(trained["presisi"], round(100 * tp / (tp + fp), 2))
                 self.assertEqual(trained["recall"], round(100 * tp / (tp + fn), 2))
@@ -229,7 +230,7 @@ class RandomForestApiTest(unittest.TestCase):
     def test_metrics_remain_defined_when_model_predicts_only_the_negative_class(self) -> None:
         features = {feature: 70 for feature in FEATURE_NAMES}
         data = [
-            {**features, "status_aktual": "Tidak Lulus" if index < 80 else "Lulus"}
+            {**features, "status_aktual": "Lulus" if index < 80 else "Tidak Lulus"}
             for index in range(100)
         ]
         with tempfile.TemporaryDirectory() as directory:

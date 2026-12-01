@@ -81,7 +81,7 @@ class ModelService:
         )
         model.fit(train_features, train_labels)
         predicted_labels = model.predict(test_features)
-        tn, fp, fn, tp = confusion_matrix(test_labels, predicted_labels, labels=[0, 1]).ravel()
+        tn, fp, fn, tp = confusion_matrix(test_labels, predicted_labels, labels=[1, 0]).ravel()
 
         return TrainResponse(
             jumlah_data_latih=len(train_features),
@@ -92,9 +92,9 @@ class ModelService:
             test_size=payload.test_size,
             random_state=payload.random_state,
             akurasi=round(float(accuracy_score(test_labels, predicted_labels)) * 100, 2),
-            presisi=round(float(precision_score(test_labels, predicted_labels, pos_label=1, zero_division=0)) * 100, 2),
-            recall=round(float(recall_score(test_labels, predicted_labels, pos_label=1, zero_division=0)) * 100, 2),
-            f1_score=round(float(f1_score(test_labels, predicted_labels, pos_label=1, zero_division=0)) * 100, 2),
+            presisi=round(float(precision_score(test_labels, predicted_labels, pos_label=0, zero_division=0)) * 100, 2),
+            recall=round(float(recall_score(test_labels, predicted_labels, pos_label=0, zero_division=0)) * 100, 2),
+            f1_score=round(float(f1_score(test_labels, predicted_labels, pos_label=0, zero_division=0)) * 100, 2),
             confusion_matrix=ConfusionMatrix(TP=int(tp), TN=int(tn), FP=int(fp), FN=int(fn)),
             feature_importance={
                 feature: float(importance)

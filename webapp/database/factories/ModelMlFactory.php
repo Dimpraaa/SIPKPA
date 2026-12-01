@@ -26,6 +26,7 @@ class ModelMlFactory extends Factory
             'n_estimators' => 100,
             'max_depth' => null,
             'criterion' => 'gini',
+            'kelas_positif' => 'Tidak Lulus',
             'akurasi' => 90,
             'presisi' => 90,
             'recall' => 90,

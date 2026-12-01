@@ -4,7 +4,7 @@
     </x-slot:actions>
     @include('laporan.tabs')
 
-    <p class="context-note mb-6">Metrik berasal dari pengujian data simulasi. Rasio latih : uji ditampilkan dalam persen. Hasil eksperimen dengan cakupan data berbeda tidak langsung setara. Kelas positif evaluasi: Lulus.</p>
+    <p class="context-note mb-6">Metrik berasal dari pengujian data simulasi. Rasio latih : uji ditampilkan dalam persen. Hasil eksperimen dengan cakupan data berbeda tidak langsung setara. Kelas positif evaluasi: Tidak Lulus.</p>
     <form action="{{ route('laporan.model') }}" method="GET" class="filter-bar mb-6">
         <div>
             <label class="label" for="criterion">Kriteria pemisahan</label>

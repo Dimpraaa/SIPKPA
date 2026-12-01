@@ -31,6 +31,6 @@
             @endforelse
         </tbody>
     </table>
-    <p class="meta">Setiap baris mewakili satu eksperimen pelatihan. Metrik ditampilkan dalam persen dengan Lulus sebagai kelas positif.</p>
+    <p class="meta">Setiap baris mewakili satu eksperimen pelatihan. Metrik ditampilkan dalam persen dengan Tidak Lulus sebagai kelas positif.</p>
     <div class="signature keep">Disusun oleh,<br>Bagian Akademik Advokat Propindo<br><br>{{ $printedBy }}</div>
 @endsection

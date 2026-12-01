@@ -41,6 +41,7 @@ class RandomForestWorkflowTest extends TestCase
         $this->assertSame($user->id, $model->dibuat_oleh);
         $this->assertSame('RF-Eksperimen', $model->nama_versi);
         $this->assertSame('gini', $model->criterion);
+        $this->assertSame('Tidak Lulus', $model->kelas_positif);
         $this->assertSame('87.50', $model->akurasi);
         $this->assertSame('90.00', $model->presisi);
         $this->assertSame('80.00', $model->recall);
@@ -187,6 +188,7 @@ class RandomForestWorkflowTest extends TestCase
     private function trainingResponse(): array
     {
         return [
+            'kelas_positif' => 'Tidak Lulus',
             'jumlah_data_latih' => 8, 'jumlah_data_uji' => 2,
             'akurasi' => 87.5, 'presisi' => 90, 'recall' => 80, 'f1_score' => 84.71,
             'confusion_matrix' => ['TP' => 1, 'TN' => 1, 'FP' => 0, 'FN' => 0],

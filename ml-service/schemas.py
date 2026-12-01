@@ -87,6 +87,7 @@ class ConfusionMatrix(BaseModel):
 
 
 class TrainResponse(BaseModel):
+    kelas_positif: Literal["Tidak Lulus"] = "Tidak Lulus"
     jumlah_data_latih: int
     jumlah_data_uji: int
     n_estimators: int

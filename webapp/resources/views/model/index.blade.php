@@ -64,7 +64,7 @@
                             <dt>{{ $label }}</dt>
                             <dd><x-score :value="$model->{$key}" :percentage="true" />
                             <div class="metric-meter" aria-hidden="true"><span style="width: {{ max(0, min(100, (float) $model->{$key})) }}%"></span></div>
-                            <p>{{ ['akurasi' => 'Seluruh klasifikasi yang benar', 'presisi' => 'Ketepatan prediksi kelas Lulus', 'recall' => 'Kelas Lulus yang berhasil dikenali', 'f1_score' => 'Keseimbangan presisi dan recall'][$key] }}</p>
+                            <p>{{ ['akurasi' => 'Seluruh klasifikasi yang benar', 'presisi' => 'Ketepatan prediksi kelas Tidak Lulus', 'recall' => 'Kelas Tidak Lulus yang berhasil dikenali', 'f1_score' => 'Keseimbangan presisi dan recall'][$key] }}</p>
                             </dd>
                         </div>
                     @endforeach
@@ -75,14 +75,14 @@
                     <div class="analytics-grid p-6">
                         <div class="min-w-0">
                             <h3 class="section-title">Confusion matrix</h3>
-                            <p class="chart-note mt-1 mb-4">{{ $model->jumlah_data_uji }} data uji · Satuan: kasus · Kelas positif: Lulus</p>
+                            <p class="chart-note mt-1 mb-4">{{ $model->jumlah_data_uji }} data uji · Satuan: kasus · Kelas positif: Tidak Lulus</p>
                             <div class="overflow-x-auto" role="region" aria-label="Confusion matrix {{ $model->nama_versi }}" tabindex="0">
                             <table class="matrix-table">
                                 <caption class="sr-only">Baris menunjukkan kelas aktual; kolom menunjukkan kelas prediksi.</caption>
-                                <thead><tr><th scope="col">Aktual ↓ / Prediksi →</th><th scope="col">Lulus (+)</th><th scope="col">Tidak Lulus (−)</th></tr></thead>
+                                <thead><tr><th scope="col">Aktual ↓ / Prediksi →</th><th scope="col">Tidak Lulus (+)</th><th scope="col">Lulus (−)</th></tr></thead>
                                 <tbody>
-                                    <tr><th scope="row">Lulus (+)</th><td class="matrix-correct"><strong>{{ $model->confusion_matrix_json['TP'] ?? '—' }}</strong><span>TP · Lulus dikenali benar</span></td><td class="matrix-error"><strong>{{ $model->confusion_matrix_json['FN'] ?? '—' }}</strong><span>FN · Lulus diprediksi tidak lulus</span></td></tr>
-                                    <tr><th scope="row">Tidak Lulus (−)</th><td class="matrix-error"><strong>{{ $model->confusion_matrix_json['FP'] ?? '—' }}</strong><span>FP · Tidak lulus diprediksi lulus</span></td><td class="matrix-correct"><strong>{{ $model->confusion_matrix_json['TN'] ?? '—' }}</strong><span>TN · Tidak lulus dikenali benar</span></td></tr>
+                                    <tr><th scope="row">Tidak Lulus (+)</th><td class="matrix-correct"><strong>{{ $model->confusion_matrix_json['TP'] ?? '—' }}</strong><span>TP · Tidak lulus dikenali benar</span></td><td class="matrix-error"><strong>{{ $model->confusion_matrix_json['FN'] ?? '—' }}</strong><span>FN · Tidak lulus diprediksi lulus</span></td></tr>
+                                    <tr><th scope="row">Lulus (−)</th><td class="matrix-error"><strong>{{ $model->confusion_matrix_json['FP'] ?? '—' }}</strong><span>FP · Lulus diprediksi tidak lulus</span></td><td class="matrix-correct"><strong>{{ $model->confusion_matrix_json['TN'] ?? '—' }}</strong><span>TN · Lulus dikenali benar</span></td></tr>
                                 </tbody>
                             </table>
                             </div>

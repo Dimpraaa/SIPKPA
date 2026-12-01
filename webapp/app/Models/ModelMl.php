@@ -15,10 +15,12 @@ class ModelMl extends Model
 
     protected $table = 'model_ml';
 
+    protected $attributes = ['kelas_positif' => 'Tidak Lulus'];
+
     protected $fillable = [
         'dibuat_oleh', 'nama_versi', 'jumlah_data_latih', 'jumlah_data_uji',
         'n_estimators', 'max_depth', 'criterion', 'akurasi', 'presisi', 'recall',
-        'f1_score', 'confusion_matrix_json', 'feature_importance_json', 'file_path_model', 'is_active',
+        'f1_score', 'kelas_positif', 'confusion_matrix_json', 'feature_importance_json', 'file_path_model', 'is_active',
     ];
 
     protected function casts(): array

@@ -5,21 +5,35 @@
     .dashboard-page .page-header { @apply mb-6; }
     .dashboard-page .btn, .dashboard-page .btn-secondary { @apply font-medium; }
     .dashboard-page svg { width: 1.125rem; height: 1.125rem; }
-    .dashboard-filter { @apply mb-6 flex flex-wrap items-end justify-between gap-4; }
+    .dashboard-overview { @apply mb-6 grid min-w-0 items-center gap-6 rounded-xl border p-6; grid-template-columns: minmax(0, 1fr) auto; border-color: var(--border); background: #eaf0e8; }
+    .dashboard-overview-copy { min-width: 0; }
+    .dashboard-overview h2 { @apply mt-2 text-2xl leading-8; font-family: var(--font-display); overflow-wrap: anywhere; }
+    .dashboard-filter { @apply min-w-0; }
     .dashboard-filter-control { @apply min-w-0; }
-    .dashboard-filter-control .input { width: 18rem; max-width: 100%; }
-    .dashboard-scope { @apply pb-3 text-xs leading-5 text-slate-600; }
-    .dashboard-summary { @apply mb-4 grid grid-cols-4 overflow-hidden; }
-    .dashboard-summary > div { @apply min-w-0 p-6; }
-    .dashboard-summary > div:last-child .dashboard-stat-number { color: var(--warning); }
-    .dashboard-summary > div + div { border-left: 1px solid var(--peserta-border); }
-    .dashboard-summary dt { @apply text-[13px] font-normal leading-5 text-slate-600; }
-    .dashboard-summary dd { @apply mt-3; }
-    .dashboard-stat-number { @apply block text-[32px] leading-10 font-medium tabular-nums; color: var(--peserta-primary); }
+    .dashboard-filter-control .input { width: 15rem; max-width: 100%; background-color: var(--surface); }
+    .dashboard-filter-fields { @apply flex items-center gap-2; }
+    .dashboard-filter-control .peserta-reset { @apply mt-2 inline-flex text-xs; }
+    .dashboard-scope { @apply mt-2 text-sm leading-6 text-slate-600; }
+    .dashboard-summary { @apply mb-6 grid grid-cols-4 gap-4; border: 0; border-radius: 0; background: transparent; }
+    .dashboard-summary > div { @apply min-w-0 rounded-xl border p-5; border-color: var(--border); background: var(--surface); }
+    .dashboard-summary dt { @apply flex items-center justify-between gap-2 text-[13px] font-medium leading-5 text-slate-600; }
+    .dashboard-stat-icon { @apply flex size-9 shrink-0 items-center justify-center rounded-lg; background: var(--surface-muted); color: var(--brand); }
+    .dashboard-summary dd { @apply mt-4; }
+    .dashboard-stat-number { @apply block text-4xl leading-10 font-semibold tabular-nums; letter-spacing: -.04em; color: var(--peserta-primary); }
     .dashboard-stat-number > span { @apply text-sm font-normal text-slate-600; }
-    .dashboard-summary p { @apply mt-2 text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
-    .dashboard-summary a { @apply mt-2 inline-flex min-h-5 items-center text-xs font-medium hover:underline hover:underline-offset-4; color: var(--peserta-accent); }
-    .dashboard-research-note { @apply mb-6 text-xs leading-5 text-slate-600; }
+    .dashboard-summary p { @apply mt-2 min-h-10 text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
+    .dashboard-summary a { @apply mt-3 inline-flex min-h-6 items-center gap-2 text-xs font-semibold hover:underline hover:underline-offset-4; color: var(--peserta-accent); }
+    .dashboard-summary a svg { width: .875rem; height: .875rem; }
+    .dashboard-summary .dashboard-stat-total { border-color: var(--brand-dark); background: var(--brand-dark); }
+    .dashboard-stat-total dt, .dashboard-stat-total .dashboard-stat-number, .dashboard-stat-total a { color: #f3f8f4; }
+    .dashboard-stat-total p { color: #bed4c7; }
+    .dashboard-stat-total .dashboard-stat-icon { color: #d5bc82; background: #23483b; }
+    .dashboard-summary .dashboard-stat-risk { border-color: #e4d5b8; background: #fcf8ee; }
+    .dashboard-stat-risk .dashboard-stat-number { color: var(--warning); }
+    .dashboard-stat-risk .dashboard-stat-icon { color: var(--warning); background: #f3ead6; }
+    .dashboard-analysis-heading { @apply mb-5 flex flex-wrap items-end justify-between gap-3; }
+    .dashboard-analysis-heading h2 { @apply mt-2 text-2xl leading-8; font-family: var(--font-display); }
+    .dashboard-research-note { @apply max-w-xs text-xs leading-5 text-slate-600; }
     .dashboard-visuals { @apply mb-6 grid min-w-0 gap-6; grid-template-columns: minmax(0, 1.5fr) minmax(22rem, 1fr); }
     .dashboard-chart-section { @apply flex min-w-0 flex-col; }
     .dashboard-section-heading { @apply border-b border-slate-200 px-6 pt-6 pb-4; }
@@ -84,16 +98,17 @@
     .dashboard-confusion-table td strong { @apply text-2xl font-semibold tabular-nums; }
 
     @media (max-width: 1279px) {
+        .dashboard-summary { @apply grid-cols-2; }
         .dashboard-visuals { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (max-width: 767px) {
         .dashboard-summary { @apply grid-cols-2; }
-        .dashboard-summary > div:nth-child(3) { border-left: 0; }
-        .dashboard-summary > div:nth-child(n+3) { border-top: 1px solid var(--peserta-border); }
+        .dashboard-overview { grid-template-columns: minmax(0, 1fr); }
         .dashboard-model-grid { grid-template-columns: minmax(0, 1fr); }
         .dashboard-filter-control, .dashboard-filter-control .input { width: 100%; }
-        .dashboard-scope { @apply pb-0; }
+        .dashboard-filter-fields .input { min-width: 0; flex: 1; }
+        .dashboard-filter-fields button { flex-shrink: 0; }
     }
 
     @media (pointer: coarse) {
@@ -107,7 +122,13 @@
 
     @media (max-width: 479px) {
         .dashboard-summary > div { @apply p-4; }
-        .dashboard-stat-number { @apply text-2xl; }
+        .dashboard-summary { @apply gap-3; }
+        .dashboard-summary dt { @apply min-h-10 items-start text-xs; }
+        .dashboard-stat-icon { @apply size-7; }
+        .dashboard-stat-icon svg { width: 1rem; height: 1rem; }
+        .dashboard-stat-number { @apply text-3xl; }
+        .dashboard-summary p { @apply min-h-15; }
+        .dashboard-overview { @apply p-4; }
         .dashboard-model-body, .dashboard-prediction-layout { @apply p-4; }
         .dashboard-section-heading { @apply px-4; }
         .dashboard-chart-caption, .dashboard-recent > div { @apply px-4; }

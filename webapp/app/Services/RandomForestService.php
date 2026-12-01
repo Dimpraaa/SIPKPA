@@ -18,6 +18,7 @@ class RandomForestService
     {
         $result = $this->post('/api/train', ['data' => $data, ...$parameters, 'test_size' => 0.2, 'random_state' => 42]);
         $rules = [
+            'kelas_positif' => ['required', 'in:Tidak Lulus'],
             'file_path_model' => ['required', 'string', 'max:255', 'regex:~^models/rf_model_[a-zA-Z0-9_]+\.pkl$~'],
             'jumlah_data_latih' => ['required', 'integer', 'min:2'],
             'jumlah_data_uji' => ['required', 'integer', 'min:2'],

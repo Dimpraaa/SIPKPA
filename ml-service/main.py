@@ -12,9 +12,9 @@ def create_app(model_directory: Path | None = None) -> FastAPI:
     application = FastAPI(
         title="Layanan Machine Learning SIPKPA-PROPINDO",
         description="Prediksi kelulusan PKPA menggunakan enam fitur penilaian. "
-        "Metrik dan probabilitas berskala persen; kelas positif adalah Lulus. "
+        "Metrik dan probabilitas berskala persen; kelas positif evaluasi adalah Tidak Lulus. "
         "Feature importance berupa proporsi 0–1. Model aktif adalah model terbaru.",
-        version="0.2.0",
+        version="0.3.0",
     )
     service = ModelService(model_directory if model_directory is not None else Path(__file__).parent / "models")
 

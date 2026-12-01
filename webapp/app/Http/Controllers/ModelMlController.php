@@ -50,6 +50,7 @@ class ModelMlController extends Controller
             'nama_versi' => $request->validated('nama_versi'),
             'jumlah_data_latih' => $result['jumlah_data_latih'],
             'jumlah_data_uji' => $result['jumlah_data_uji'],
+            'kelas_positif' => $result['kelas_positif'],
             'akurasi' => $result['akurasi'], 'presisi' => $result['presisi'],
             'recall' => $result['recall'], 'f1_score' => $result['f1_score'],
             'confusion_matrix_json' => $result['confusion_matrix'],
