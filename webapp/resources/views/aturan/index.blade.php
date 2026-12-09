@@ -22,7 +22,7 @@
             </div>
             <div class="overflow-x-auto" role="region" aria-label="Daftar versi aturan" tabindex="0">
                 <table class="w-full">
-                    <thead class="bg-slate-50"><tr><th scope="col">Versi</th><th scope="col">Status</th><th scope="col">Sumber dan asumsi</th><th scope="col" class="text-right">Dipakai evaluasi</th><th scope="col" class="text-right">Tindakan</th></tr></thead>
+                    <thead class="bg-slate-50"><tr><th scope="col">Versi</th><th scope="col">Status</th><th scope="col">Keterangan</th><th scope="col" class="text-right">Dipakai evaluasi</th><th scope="col" class="text-right">Tindakan</th></tr></thead>
                     <tbody>
                         @forelse ($versiList as $item)
                             <tr @class(['model-comparison-active' => $versi?->id === $item->id])>
@@ -32,7 +32,7 @@
                                 <td class="text-right tabular-nums">{{ $item->hasil_evaluasi_count }}</td>
                                 <td class="text-right">
                                     @if ($isAdmin && $item->status !== 'aktif')
-                                        <form method="POST" action="{{ route('versi-aturan.activate', $item) }}" data-confirm="Aktifkan versi {{ $item->kode_versi }}? Versi aktif sebelumnya menjadi arsip.">
+                                        <form method="POST" action="{{ route('versi-aturan.activate', $item) }}" data-confirm="Aktifkan {{ $item->kode_versi }}? Versi aktif sebelumnya menjadi arsip.">
                                             @csrf @method('PATCH')
                                             <button class="btn-secondary" type="submit">Aktifkan</button>
                                         </form>
@@ -50,18 +50,18 @@
                     <summary>Buat versi baru</summary>
                     <form method="POST" action="{{ route('versi-aturan.store', $selected) }}" class="grid gap-4 p-5 md:grid-cols-2">
                         @csrf
-                        <x-field name="kode_versi" label="Kode versi" :value="'S01-v'.($versiList->count() + 1)" maxlength="40" />
+                        <x-field name="kode_versi" label="Nama versi" :value="'Versi '.($versiList->count() + 1)" maxlength="40" />
                         <div>
                             <label class="label" for="sumber_versi">Isi awal</label>
                             <select class="input" id="sumber_versi" name="sumber_versi">
-                                @if ($versi)<option value="salin" selected>Salin aturan versi {{ $versi->kode_versi }}</option>@endif
-                                <option value="default">Aturan default S01 (Tabel 3.3: R1–R6)</option>
+                                @if ($versi)<option value="salin" selected>Salin aturan {{ $versi->kode_versi }}</option>@endif
+                                <option value="default">Aturan default (R1–R6)</option>
                             </select>
                             @if ($versi)<input type="hidden" name="salin_dari" value="{{ $versi->id }}">@endif
                         </div>
                         <div class="md:col-span-2">
-                            <label class="label" for="sumber_asumsi">Sumber dan asumsi</label>
-                            <textarea class="input min-h-20" id="sumber_asumsi" name="sumber_asumsi" maxlength="1000" placeholder="Contoh: ketentuan dikonfirmasi pengelola Propindo pada tanggal …">{{ old('sumber_asumsi') }}</textarea>
+                            <label class="label" for="sumber_asumsi">Keterangan versi</label>
+                            <textarea class="input min-h-20" id="sumber_asumsi" name="sumber_asumsi" maxlength="1000" placeholder="Contoh: Penyesuaian batas kehadiran mulai angkatan ini.">{{ old('sumber_asumsi') }}</textarea>
                         </div>
                         <div><button class="btn" type="submit"><x-icon name="plus" /> Buat versi (draf)</button></div>
                     </form>
@@ -77,12 +77,12 @@
                 </div>
             @endif
             @if ($terkunci)
-                <p class="context-note mb-6">Versi {{ $versi->kode_versi }} sudah dipakai evaluasi sehingga dikunci agar hasil lama tetap dapat diperiksa. Buat versi baru untuk mengubah aturan.</p>
+                <p class="context-note mb-6">{{ $versi->kode_versi }} sudah dipakai evaluasi sehingga dikunci agar hasil lama tetap dapat diperiksa. Buat versi baru untuk mengubah aturan.</p>
             @endif
 
             <section class="panel overflow-hidden" aria-labelledby="aturan-title">
                 <div class="table-heading">
-                    <div><p class="eyebrow">Versi {{ $versi->kode_versi }} · {{ ucfirst($versi->status) }}</p><h2 id="aturan-title" class="section-title mt-1">Basis aturan IF-THEN</h2><p>Diurutkan dari prioritas tertinggi (angka terkecil). Jika beberapa aturan terpenuhi pada satu siklus, aturan dengan prioritas tertinggi dijalankan.</p></div>
+                    <div><p class="eyebrow">{{ $versi->kode_versi }} · {{ ucfirst($versi->status) }}</p><h2 id="aturan-title" class="section-title mt-1">Basis aturan IF-THEN</h2><p>Diurutkan dari prioritas tertinggi (angka terkecil). Jika beberapa aturan terpenuhi pada satu siklus, aturan dengan prioritas tertinggi dijalankan.</p></div>
                     @if ($isAdmin && ! $terkunci)<a class="btn" href="{{ route('aturan.create', $versi) }}"><x-icon name="plus" /> Tambah aturan</a>@endif
                 </div>
                 <div class="overflow-x-auto" role="region" aria-label="Tabel aturan evaluasi" tabindex="0">
@@ -119,7 +119,7 @@
                     </table>
                 </div>
             </section>
-            <p class="chart-note mt-4">Fakta yang tersedia: kehadiran dan nilai setiap komponen dari penilaian peserta, KKM komponen dari kurikulum angkatan, serta hasil pemeriksaan sistem (aturan bermasalah, masukan tidak valid). Aturan dapat menambahkan fakta antara yang dipakai aturan lain pada siklus berikutnya. Ketentuan PKPA perlu dikonfirmasi kepada Propindo; perubahan aturan memerlukan versi baru dan uji ulang.</p>
+            <p class="chart-note mt-4">Fakta yang tersedia: kehadiran dan nilai setiap komponen dari penilaian peserta, KKM komponen dari kurikulum angkatan, serta hasil pemeriksaan sistem (aturan bermasalah, masukan tidak valid). Aturan dapat menambahkan fakta antara yang dipakai aturan lain pada siklus berikutnya. Perubahan aturan dilakukan melalui versi baru, lalu evaluasi dijalankan ulang.</p>
         @endif
     @endif
 </x-layout>

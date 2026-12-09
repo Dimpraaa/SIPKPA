@@ -24,7 +24,7 @@
         <button type="button" data-materi-add class="btn-secondary mt-5"><x-icon name="plus" /> Tambah materi</button>
         <p data-materi-status class="sr-only" role="status" aria-live="polite"></p>
         <p class="mt-3 text-xs text-slate-500">Maksimal 100 materi. Jumlah sesi menyatakan cakupan pembelajaran, bukan bobot penilaian.</p>
-        <p id="materi-komponen-help" class="mt-1 text-xs text-slate-500">KKM (0–100, default 70) berlaku untuk komponen nilai yang dipetakan. Bila beberapa materi memetakan ke komponen yang sama, KKM komponen dihitung dari rata-rata KKM berbobot jumlah sesi. Angka default merupakan asumsi simulasi.</p>
+        <p id="materi-komponen-help" class="mt-1 text-xs text-slate-500">KKM (0–100, default 70) berlaku untuk komponen nilai yang dipetakan. Bila beberapa materi memetakan ke komponen yang sama, KKM komponen dihitung dari rata-rata KKM berbobot jumlah sesi.</p>
         <div class="form-actions mt-8">
             <button type="submit" class="btn">Simpan kurikulum</button>
             <a class="btn-secondary" href="{{ route('kurikulum.index') }}">Batal</a>

@@ -65,14 +65,14 @@ class AturanEvaluasiController extends Controller
                 $versi->aturan()->create($item);
             }
             if ($versi->sumber_asumsi === null && $data['sumber_versi'] === 'default') {
-                $versi->update(['sumber_asumsi' => 'Skenario simulasi S01 (Tabel 3.3). Ketentuan PKPA perlu dikonfirmasi kepada Propindo.']);
+                $versi->update(['sumber_asumsi' => 'Ketentuan kelulusan PKPA: kehadiran minimal 80% dan nilai kode etik mencapai KKM kurikulum angkatan.']);
             }
 
             return $versi;
         });
 
         return to_route('aturan.index', ['angkatan_id' => $angkatan->id, 'versi_id' => $versi->id])
-            ->with('success', 'Versi '.$versi->kode_versi.' dibuat sebagai draf. Periksa aturannya, lalu aktifkan.');
+            ->with('success', $versi->kode_versi.' dibuat sebagai draf. Periksa aturannya, lalu aktifkan.');
     }
 
     public function activateVersi(VersiAturan $versi): RedirectResponse
@@ -83,7 +83,7 @@ class AturanEvaluasiController extends Controller
         });
 
         return to_route('aturan.index', ['angkatan_id' => $versi->angkatan_id, 'versi_id' => $versi->id])
-            ->with('success', 'Versi '.$versi->kode_versi.' kini dipakai untuk evaluasi angkatan ini. Jalankan uji ulang evaluasi.');
+            ->with('success', $versi->kode_versi.' kini dipakai untuk evaluasi angkatan ini. Jalankan uji ulang evaluasi.');
     }
 
     public function create(VersiAturan $versi): View
@@ -144,7 +144,7 @@ class AturanEvaluasiController extends Controller
     private function pastikanDapatDiubah(VersiAturan $versi): void
     {
         if ($versi->terkunci()) {
-            throw ValidationException::withMessages(['versi' => 'Versi '.$versi->kode_versi.' sudah dipakai evaluasi sehingga dikunci. Buat versi baru untuk mengubah aturan.']);
+            throw ValidationException::withMessages(['versi' => $versi->kode_versi.' sudah dipakai evaluasi sehingga dikunci. Buat versi baru untuk mengubah aturan.']);
         }
     }
 }

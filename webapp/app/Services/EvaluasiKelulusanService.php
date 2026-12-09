@@ -76,14 +76,14 @@ class EvaluasiKelulusanService
         }));
     }
 
-    /** Membuat versi aktif berisi aturan default R1–R6 (Tabel 3.3) untuk angkatan. */
-    public function buatVersiDefault(AngkatanPkpa $angkatan, ?int $userId = null, string $kodeVersi = 'S01-v1'): VersiAturan
+    /** Membuat versi aktif berisi aturan default R1–R6 untuk angkatan. */
+    public function buatVersiDefault(AngkatanPkpa $angkatan, ?int $userId = null, string $kodeVersi = 'Versi 1'): VersiAturan
     {
         return DB::transaction(function () use ($angkatan, $userId, $kodeVersi): VersiAturan {
             $angkatan->versiAturan()->where('status', 'aktif')->update(['status' => 'arsip']);
             $versi = $angkatan->versiAturan()->create([
                 'kode_versi' => $kodeVersi, 'status' => 'aktif', 'dibuat_oleh' => $userId,
-                'sumber_asumsi' => 'Skenario simulasi S01 (Tabel 3.3): kehadiran minimal 80% dan KKM kode etik dari kurikulum angkatan. Ketentuan PKPA perlu dikonfirmasi kepada Propindo.',
+                'sumber_asumsi' => 'Ketentuan kelulusan PKPA: kehadiran minimal 80% dan nilai kode etik mencapai KKM kurikulum angkatan.',
             ]);
             foreach (ForwardChainingEngine::aturanDefault() as $aturan) {
                 $versi->aturan()->create([...$aturan, 'aktif' => true]);

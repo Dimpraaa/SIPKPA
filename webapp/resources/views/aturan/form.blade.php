@@ -1,4 +1,4 @@
-<x-layout :title="$aturan->exists ? 'Ubah Aturan '.$aturan->kode : 'Tambah Aturan'" :description="$versi->angkatan->nama_angkatan.' · Versi '.$versi->kode_versi">
+<x-layout :title="$aturan->exists ? 'Ubah Aturan '.$aturan->kode : 'Tambah Aturan'" :description="$versi->angkatan->nama_angkatan.' · '.$versi->kode_versi">
     <x-slot:actions><a class="btn-secondary" href="{{ route('aturan.index', ['angkatan_id' => $versi->angkatan_id, 'versi_id' => $versi->id]) }}"><x-icon name="chevron-left" /> Daftar aturan</a></x-slot:actions>
     @php
         $syaratTersimpan = old('syarat', $aturan->kondisi['syarat'] ?? []);

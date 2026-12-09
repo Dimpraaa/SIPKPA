@@ -1,7 +1,7 @@
 <dialog id="peringatan-detail-{{ $row['id'] }}" class="evaluasi-dialog" aria-labelledby="peringatan-detail-title-{{ $row['id'] }}" aria-describedby="peringatan-detail-description-{{ $row['id'] }}">
     <div class="evaluasi-dialog-header">
         <div class="min-w-0">
-            <p class="evaluasi-eyebrow">Detail pemantauan · Data simulasi</p>
+            <p class="evaluasi-eyebrow">Detail pemantauan</p>
             <h2 id="peringatan-detail-title-{{ $row['id'] }}" class="mt-1 text-lg font-semibold">{{ $row['nama_lengkap'] }}</h2>
             <p class="mt-1 text-xs text-slate-600">{{ $row['nomor_peserta'] }} · {{ $row['angkatan'] }}</p>
         </div>
@@ -30,7 +30,7 @@
                     </div>
                 @endforeach
             </dl>
-            <p class="mt-4 text-xs leading-5 text-slate-600">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $row['standards']['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
+            <p class="mt-4 text-xs leading-5 text-slate-600">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan). Batas minimal kehadiran {{ $row['standards']['persen_kehadiran'] }}%.</p>
         </section>
         <section aria-labelledby="peringatan-evaluasi-{{ $row['id'] }}">
             <h3 id="peringatan-evaluasi-{{ $row['id'] }}" class="evaluasi-detail-heading">Evaluasi Forward Chaining terbaru</h3>

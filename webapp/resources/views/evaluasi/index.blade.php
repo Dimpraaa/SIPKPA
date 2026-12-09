@@ -4,7 +4,7 @@
         $hasFilters = request()->filled('q') || request()->filled('angkatan_id') || request()->filled('status');
     @endphp
 
-    <p class="evaluasi-research-note">Data simulasi penelitian. Hasil evaluasi menjadi bahan pemeriksaan staf; keputusan kelulusan resmi tetap dicatat sebagai status aktual oleh pihak berwenang.</p>
+    <p class="evaluasi-research-note">Hasil evaluasi menjadi bahan pemeriksaan staf; keputusan kelulusan resmi tetap dicatat sebagai status aktual oleh pihak berwenang.</p>
 
     <section class="peserta-workspace evaluasi-operations" aria-label="Pelaksanaan evaluasi per angkatan">
         <div class="evaluasi-intro">
@@ -103,7 +103,7 @@
                                 <td class="evaluasi-cohort">{{ $item->peserta->angkatan->nama_angkatan }}</td>
                                 <td class="evaluasi-result">
                                     <x-status :value="$item->status" :compact="true" />
-                                    <p class="evaluasi-meta">Versi {{ $item->versi?->kode_versi ?? '—' }}</p>
+                                    <p class="evaluasi-meta">{{ $item->versi?->kode_versi ?? 'Versi —' }}</p>
                                     <time class="evaluasi-meta block tabular-nums" datetime="{{ $item->waktu_evaluasi->toIso8601String() }}">{{ $item->waktu_evaluasi->format('d/m/Y H:i:s') }}</time>
                                 </td>
                                 <td class="whitespace-nowrap font-semibold" data-jejak>{{ $item->ringkasanJejak() }}</td>

@@ -27,7 +27,7 @@
     @php($kkmKomponen = \App\Services\AcademicReportService::standards($kurikulum))
     <div class="border-t border-slate-200 bg-slate-50 px-6 py-4">
         <h3 class="font-semibold">KKM per komponen nilai</h3>
-        <p class="mt-1 text-xs leading-5 text-slate-600">Dipakai di Peringatan Dini, laporan, detail peserta, dan KHS untuk angkatan yang memakai kurikulum ini. Beberapa materi pada satu komponen digabung sebagai rata-rata KKM berbobot jumlah sesi; komponen tanpa materi terpetakan memakai KKM default {{ \App\Models\MateriKurikulum::KKM_DEFAULT }} (asumsi simulasi). Minimum kehadiran {{ $kkmKomponen['persen_kehadiran'] }}% merupakan ambang terpisah.</p>
+        <p class="mt-1 text-xs leading-5 text-slate-600">Dipakai di Peringatan Dini, laporan, detail peserta, dan KHS untuk angkatan yang memakai kurikulum ini. Beberapa materi pada satu komponen digabung sebagai rata-rata KKM berbobot jumlah sesi; komponen tanpa materi terpetakan memakai KKM default {{ \App\Models\MateriKurikulum::KKM_DEFAULT }}. Minimum kehadiran {{ $kkmKomponen['persen_kehadiran'] }}% merupakan ambang terpisah.</p>
         <dl class="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
             @foreach (\App\Models\MateriKurikulum::KOMPONEN_NILAI as $key => $label)
                 @php($jumlahMateri = $kurikulum->materi->where('komponen_nilai', $key)->count())

@@ -24,8 +24,8 @@ class AturanEvaluasiTest extends TestCase
         return User::factory()->create(['role' => 'admin_akademik']);
     }
 
-    /** Angkatan dengan kurikulum ber-KKM kode etik 75 (skenario S01). */
-    private function angkatanS01(bool $denganAturan = true): AngkatanPkpa
+    /** Angkatan dengan kurikulum ber-KKM kode etik 75. */
+    private function angkatanBerKkm75(bool $denganAturan = true): AngkatanPkpa
     {
         $kurikulum = KurikulumPkpa::factory()->create();
         MateriKurikulum::factory()->for($kurikulum, 'kurikulum')->create(['nama_materi' => 'Kode Etik Advokat', 'kkm' => 75, 'komponen_nilai' => 'nilai_kode_etik', 'urutan' => 1]);
@@ -61,12 +61,14 @@ class AturanEvaluasiTest extends TestCase
 
     public function test_staf_melihat_aturan_angkatan_dan_manajemen_hanya_membaca(): void
     {
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
 
         $this->actingAs($this->admin())->get(route('aturan.index', ['angkatan_id' => $angkatan->id]))
-            ->assertOk()->assertSee('Basis aturan IF-THEN')->assertSee('S01-v1')
+            ->assertOk()->assertSee('Basis aturan IF-THEN')->assertSee('Versi 1')
             ->assertSee('Kehadiran (%) kosong ATAU Nilai Kode Etik kosong')
             ->assertSee('Kehadiran (%) ≥ 80 DAN Nilai Kode Etik &lt; KKM Kode Etik', false)
+            ->assertSee('Ketentuan PKPA Advokat Propindo')->assertSee('Ketentuan kelulusan PKPA: kehadiran minimal 80%')
+            ->assertDontSee('S01')->assertDontSee('Tabel 3.3')->assertDontSee('dikonfirmasi')->assertDontSee('simulasi penelitian')
             ->assertSee('Tambah aturan')->assertSee('Nonaktifkan');
 
         $this->actingAs(User::factory()->create(['role' => 'manajemen']))->get(route('aturan.index', ['angkatan_id' => $angkatan->id]))
@@ -78,7 +80,7 @@ class AturanEvaluasiTest extends TestCase
     public function test_staf_menambah_mengubah_dan_menonaktifkan_aturan_tanpa_mengubah_kode(): void
     {
         $admin = $this->admin();
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $versi = $angkatan->versiAturanAktif;
 
         $this->actingAs($admin)->get(route('aturan.create', $versi))->assertOk()->assertSee('Kondisi (IF)');
@@ -108,7 +110,7 @@ class AturanEvaluasiTest extends TestCase
 
     public function test_validasi_aturan_menolak_status_tidak_dikenal_dan_syarat_tanpa_pembanding(): void
     {
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $versi = $angkatan->versiAturanAktif;
 
         $this->actingAs($this->admin())->from(route('aturan.create', $versi))->post(route('aturan.store', $versi), [
@@ -122,7 +124,7 @@ class AturanEvaluasiTest extends TestCase
     public function test_versi_yang_sudah_dipakai_dikunci_dan_perubahan_dibuat_sebagai_versi_baru(): void
     {
         $admin = $this->admin();
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $versiLama = $angkatan->versiAturanAktif;
         $peserta = $this->peserta($angkatan, 85, 78);
         $this->actingAs($admin)->post(route('evaluasi.peserta', $peserta))->assertRedirect(route('peserta.show', $peserta));
@@ -131,8 +133,8 @@ class AturanEvaluasiTest extends TestCase
         $this->patch(route('aturan.toggle', $r5))->assertSessionHasErrors('versi');
         $this->assertTrue($r5->fresh()->aktif);
 
-        $this->post(route('versi-aturan.store', $angkatan), ['kode_versi' => 'S01-v2', 'sumber_versi' => 'salin', 'salin_dari' => $versiLama->id, 'sumber_asumsi' => 'Revisi uji'])->assertRedirect();
-        $versiBaru = $angkatan->versiAturan()->where('kode_versi', 'S01-v2')->sole();
+        $this->post(route('versi-aturan.store', $angkatan), ['kode_versi' => 'Versi 2', 'sumber_versi' => 'salin', 'salin_dari' => $versiLama->id, 'sumber_asumsi' => 'Revisi uji'])->assertRedirect();
+        $versiBaru = $angkatan->versiAturan()->where('kode_versi', 'Versi 2')->sole();
         $this->assertSame('draf', $versiBaru->status);
         $this->assertSame($versiLama->aturan->pluck('kode')->all(), $versiBaru->aturan->pluck('kode')->all());
 
@@ -145,7 +147,7 @@ class AturanEvaluasiTest extends TestCase
     public function test_evaluasi_peserta_menyimpan_hasil_snapshot_versi_dan_jejak_lalu_menampilkannya(): void
     {
         $admin = $this->admin();
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $peserta = $this->peserta($angkatan, 70, null);
 
         $this->actingAs($admin)->post(route('evaluasi.peserta', $peserta))
@@ -159,7 +161,7 @@ class AturanEvaluasiTest extends TestCase
         $this->assertSame(70.0, (float) $hasil->snapshot_fakta['fakta_awal']['persen_kehadiran']);
         $this->assertNull($hasil->snapshot_fakta['fakta_awal']['nilai_kode_etik']);
         $this->assertSame(75, $hasil->snapshot_fakta['fakta_awal']['kkm_kode_etik']);
-        $this->assertSame('S01-v1', $hasil->snapshot_fakta['versi_aturan']);
+        $this->assertSame('Versi 1', $hasil->snapshot_fakta['versi_aturan']);
         $this->assertSame(['R2'], $hasil->jejak->pluck('kode_aturan')->all());
         $this->assertSame(['R2', 'R4'], $hasil->jejak[0]->aturan_terpenuhi);
         $this->assertSame(AturanEvaluasi::where('kode', 'R2')->value('id'), $hasil->jejak[0]->aturan_id);
@@ -175,10 +177,10 @@ class AturanEvaluasiTest extends TestCase
     public function test_evaluasi_angkatan_menghasilkan_kesimpulan_tabel_3_5_dan_aturan_belum_tersedia_ditunda(): void
     {
         $admin = $this->admin();
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $kasus = ['U01' => [81, 76], 'U02' => [80, 75], 'U03' => [79, 74], 'U04' => [80, 74], 'U05' => [70, null], 'U06' => [0, 75]];
         $peserta = collect($kasus)->map(fn (array $nilai): PesertaPkpa => $this->peserta($angkatan, ...$nilai));
-        $tanpaAturan = $this->angkatanS01(false);
+        $tanpaAturan = $this->angkatanBerKkm75(false);
         $pesertaU08 = $this->peserta($tanpaAturan, 80, 75);
 
         $this->actingAs($admin)->post(route('evaluasi.angkatan', $angkatan))->assertRedirect(route('evaluasi.index', ['angkatan_id' => $angkatan->id]));
@@ -198,7 +200,7 @@ class AturanEvaluasiTest extends TestCase
 
     public function test_prioritas_ganda_ditampilkan_dan_evaluasi_ditunda_r1(): void
     {
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $versi = $angkatan->versiAturanAktif;
         $versi->aturan()->where('kode', 'R5')->update(['prioritas' => 4]);
         $peserta = $this->peserta($angkatan, 80, 75);
@@ -215,7 +217,7 @@ class AturanEvaluasiTest extends TestCase
 
     public function test_isian_nilai_kosong_disimpan_null_dan_dibedakan_dari_nol(): void
     {
-        $angkatan = $this->angkatanS01();
+        $angkatan = $this->angkatanBerKkm75();
         $this->actingAs($this->admin())->post(route('peserta.store'), [
             'angkatan_id' => $angkatan->id, 'nomor_peserta' => 'PKPA-UJI-1', 'nama_lengkap' => 'Peserta Uji', 'jenis_kelamin' => 'L',
             'email' => 'uji@example.com', 'no_hp' => '081234567890', 'asal_kampus_s1' => 'Universitas Uji', 'ipk_s1' => 3.2,
@@ -227,5 +229,26 @@ class AturanEvaluasiTest extends TestCase
         $this->assertSame('0.00', $penilaian->persen_kehadiran);
         $this->assertNull($penilaian->nilai_kode_etik);
         $this->assertNull($penilaian->nilai_akhir_rata);
+    }
+
+    public function test_migrasi_mengganti_nama_versi_dan_keterangan_lama_tanpa_mengubah_aturan(): void
+    {
+        $angkatan = $this->angkatanBerKkm75();
+        $versi = $angkatan->versiAturanAktif;
+        $versi->update(['kode_versi' => 'S01-v1', 'sumber_asumsi' => 'Skenario simulasi S01 (Tabel 3.3). Ketentuan PKPA perlu dikonfirmasi kepada Propindo.']);
+        $versi->aturan()->update(['sumber' => 'Tabel 3.3 (S01), asumsi perlu dikonfirmasi Propindo.']);
+        $kondisi = $versi->aturan()->pluck('kondisi', 'kode')->all();
+        $hasil = HasilEvaluasi::factory()->create(['versi_id' => $versi->id, 'snapshot_fakta' => ['versi_aturan' => 'S01-v1', 'aturan' => [['kode' => 'R4', 'sumber' => 'Tabel 3.3 (S01)']]]]);
+
+        (require database_path('migrations/2026_12_10_000001_rapikan_nama_versi_dan_keterangan_aturan.php'))->up();
+
+        $versi->refresh();
+        $this->assertSame('Versi 1', $versi->kode_versi);
+        $this->assertStringStartsWith('Ketentuan kelulusan PKPA', $versi->sumber_asumsi);
+        $this->assertSame(['Ketentuan PKPA Advokat Propindo'], $versi->aturan()->distinct()->pluck('sumber')->all());
+        $this->assertSame($kondisi, $versi->aturan()->pluck('kondisi', 'kode')->all());
+        $snapshot = $hasil->fresh()->snapshot_fakta;
+        $this->assertSame('Versi 1', $snapshot['versi_aturan']);
+        $this->assertSame('Ketentuan PKPA Advokat Propindo', $snapshot['aturan'][0]['sumber']);
     }
 }

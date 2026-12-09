@@ -73,7 +73,7 @@ class DashboardVisualizationTest extends TestCase
         $response->assertSee(route('peserta.index', ['angkatan_id' => $fixture['x']->id]))
             ->assertSee(route('evaluasi.index', ['angkatan_id' => $fixture['x']->id]))
             ->assertSee(route('laporan.berisiko', ['angkatan_id' => $fixture['x']->id]))
-            ->assertSee('Versi S01-v1');
+            ->assertSee('Versi 1')->assertDontSee('S01');
         $pengujian = $response->viewData('pengujian');
         $this->assertSame(['R4', 'R6'], $pengujian['aturan_dijalankan']);
         $this->assertSame(6, $pengujian['aturan_aktif']);

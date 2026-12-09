@@ -15,7 +15,7 @@
         <p>Daftar mengikuti hasil evaluasi terbaru <strong>Belum Lulus</strong>, <strong>Data Belum Lengkap</strong>, <strong>Evaluasi Ditunda</strong>, atau <strong>Masukan Ditolak</strong>, lengkap dengan jejak aturannya. Indikator menandai nilai terkini di bawah KKM kurikulum angkatan atau minimum kehadiran; keduanya bukan keputusan kelulusan resmi.</p>
         <details>
             <summary>Dasar pemantauan, KKM, dan minimum kehadiran</summary>
-            <p>KKM komponen akademik diatur per materi di halaman Kurikulum dan mengikuti kurikulum tiap angkatan; komponen tanpa materi terpetakan memakai KKM default 70 yang merupakan asumsi simulasi. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI, tetapi penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Indikator dihitung dari nilai terkini, sedangkan kesimpulan dan jejak aturan berasal dari evaluasi terakhir yang tersimpan.</p>
+            <p>KKM komponen akademik diatur per materi di halaman Kurikulum dan mengikuti kurikulum tiap angkatan; komponen tanpa materi terpetakan memakai KKM default 70. Batas minimal kehadiran {{ $standards['persen_kehadiran'] }}%. Indikator dihitung dari nilai terkini, sedangkan kesimpulan dan jejak aturan berasal dari evaluasi terakhir yang tersimpan.</p>
         </details>
     </div>
 

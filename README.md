@@ -21,7 +21,7 @@
 | Mesin inferensi | `webapp/app/Services/ForwardChainingEngine.php` (tanpa akses database) dan `EvaluasiKelulusanService.php` (memuat fakta/aturan dan menyimpan hasil). |
 | Hasil | Tabel `hasil_evaluasi` (status, alasan, snapshot fakta, versi, petugas, waktu) dan `jejak_aturan` (siklus, urutan, aturan terpenuhi, aturan dijalankan, fakta baru). |
 
-Seeder membuat aturan default skenario simulasi S01 (Tabel 3.3 laporan) untuk setiap angkatan dengan urutan prioritas R1, R3, R2, R4, R5, R6:
+Seeder membuat aturan default (versi "Versi 1", rancangan Tabel 3.3 laporan) untuk setiap angkatan dengan urutan prioritas R1, R3, R2, R4, R5, R6:
 
 | Kode | Kondisi | Hasil |
 |---|---|---|

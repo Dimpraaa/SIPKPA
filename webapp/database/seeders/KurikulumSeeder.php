@@ -45,7 +45,7 @@ class KurikulumSeeder extends Seeder
                 $kurikulum->materi()->create([
                     'kelompok' => $kelompok, 'nama_materi' => $nama,
                     'jumlah_sesi' => $sesi,
-                    // Skenario S01 (Tabel 3.3) memakai KKM kode etik 75; materi lain memakai KKM default.
+                    // Ketentuan kelulusan memakai KKM kode etik 75; materi lain memakai KKM default.
                     'kkm' => $nama === 'Kode Etik Advokat' ? 75 : MateriKurikulum::KKM_DEFAULT, 'urutan' => $index + 1,
                     'komponen_nilai' => match (true) {
                         $nama === 'Kode Etik Advokat' => 'nilai_kode_etik',

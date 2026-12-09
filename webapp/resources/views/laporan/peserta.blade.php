@@ -14,7 +14,7 @@
 
     @if (! $risiko)
         <section class="panel mb-7 overflow-hidden" aria-labelledby="comparison-title">
-            <div class="section-heading"><div><p class="eyebrow">Perbandingan akademik</p><h2 id="comparison-title" class="section-title mt-1">Capaian nilai akhir antarangkatan</h2><p>Seluruh angkatan · {{ array_sum(array_column($comparison, 'dinilai')) }} penilaian tersedia · Skala 0–100</p></div><span class="text-[10px] font-semibold text-slate-600">Data simulasi penelitian</span></div>
+            <div class="section-heading"><div><p class="eyebrow">Perbandingan akademik</p><h2 id="comparison-title" class="section-title mt-1">Capaian nilai akhir antarangkatan</h2><p>Seluruh angkatan · {{ array_sum(array_column($comparison, 'dinilai')) }} penilaian tersedia · Skala 0–100</p></div></div>
             <div class="p-5">
                 <p class="chart-note mb-4">Grafik membandingkan seluruh angkatan, terlepas dari filter tabel peserta di bawah. Rata-rata lima nilai akademik tanpa kehadiran; peserta tanpa penilaian tidak dihitung.</p>
                 @if (array_sum(array_column($comparison, 'dinilai')) > 0)
@@ -138,5 +138,5 @@
         <div class="table-footer">{{ $pagination->onEachSide(1)->links() }}</div>
     </div>
     <p class="mt-5 text-xs leading-relaxed text-slate-500">Unduhan mencakup seluruh peserta sesuai filter. Laporan menggunakan nilai terkini dan evaluasi terakhir setiap peserta. Kesesuaian membandingkan hasil evaluasi (Lulus/Belum Lulus) dengan status aktual yang ditetapkan staf.</p>
-    <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
+    <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan). Batas minimal kehadiran {{ $standards['persen_kehadiran'] }}%.</p>
 </x-layout>

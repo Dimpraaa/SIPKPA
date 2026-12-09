@@ -39,7 +39,7 @@
             </td>
         </tr>
     </table>
-    <p><span class="dot"></span>Nilai berwarna merah berada di bawah KKM kurikulum angkatan (kehadiran: minimum {{ $standards['persen_kehadiran'] }}%). KKM default 70 merupakan asumsi simulasi.</p>
+    <p><span class="dot"></span>Nilai berwarna merah berada di bawah KKM kurikulum angkatan (kehadiran: minimum {{ $standards['persen_kehadiran'] }}%).</p>
     <p><strong>Status aktual: {{ $peserta->penilaian->status_aktual }}</strong></p>
 
     <h3>Evaluasi kelulusan (Forward Chaining)</h3>

@@ -47,7 +47,7 @@
         </div>
     </dl>
 
-    <p class="dashboard-research-note">Data simulasi penelitian. Hasil evaluasi Forward Chaining bukan keputusan kelulusan resmi.</p>
+    <p class="dashboard-research-note">Hasil evaluasi Forward Chaining menjadi bahan pemeriksaan staf; keputusan kelulusan resmi dicatat sebagai status aktual.</p>
 
     <div class="dashboard-visuals">
         <section class="peserta-workspace dashboard-chart-section" data-dashboard-chart="akademik" aria-labelledby="akademik-title">
@@ -155,7 +155,7 @@
                         <div>
                             <div class="min-w-0">
                                 <a class="link" href="{{ route('peserta.show', $item->peserta) }}">{{ $item->peserta->nama_lengkap }}</a>
-                                <p>{{ $item->peserta->angkatan->nama_angkatan }} · Versi {{ $item->versi?->kode_versi ?? '—' }} · Jejak {{ $item->ringkasanJejak() }} · <time datetime="{{ $item->waktu_evaluasi->toIso8601String() }}">{{ $item->waktu_evaluasi->format('d/m/Y H:i') }}</time></p>
+                                <p>{{ $item->peserta->angkatan->nama_angkatan }} · {{ $item->versi?->kode_versi ?? 'Versi —' }} · Jejak {{ $item->ringkasanJejak() }} · <time datetime="{{ $item->waktu_evaluasi->toIso8601String() }}">{{ $item->waktu_evaluasi->format('d/m/Y H:i') }}</time></p>
                             </div>
                             <div><span class="sr-only">Hasil evaluasi: </span><x-status :value="$item->status" :compact="true" /></div>
                         </div>
@@ -166,7 +166,7 @@
     </section>
 
     <details class="peserta-workspace dashboard-model-details">
-        <summary>Pengujian aturan <span>{{ $pengujian['versi'] ? 'Versi '.$pengujian['versi'] : ($angkatanTerpilih ? 'Belum ada versi aktif' : 'Pilih angkatan untuk cakupan aturan') }}</span></summary>
+        <summary>Pengujian aturan <span>{{ $pengujian['versi'] ? $pengujian['versi'] : ($angkatanTerpilih ? 'Belum ada versi aktif' : 'Pilih angkatan untuk cakupan aturan') }}</span></summary>
         <div class="dashboard-model-body">
             <p class="chart-note">Kesesuaian = kasus yang kesimpulannya (Lulus/Belum Lulus) sama dengan status aktual staf ÷ kasus yang dibandingkan. Cakupan aturan = aturan unik yang pernah dijalankan pada versi aktif ÷ seluruh aturan aktif versi tersebut.</p>
             <dl class="metric-strip my-5">

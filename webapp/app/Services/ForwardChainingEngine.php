@@ -64,13 +64,13 @@ class ForwardChainingEngine
     ];
 
     /**
-     * Aturan default skenario simulasi S01 (Tabel 3.3). Urutan prioritas R1, R3, R2, R4, R5, R6.
+     * Aturan default kelulusan PKPA. Urutan prioritas R1, R3, R2, R4, R5, R6.
      *
      * @return list<array{kode: string, prioritas: int, kondisi: array<string, mixed>, hasil_fakta: string, hasil_nilai: string, keterangan: string, sumber: string}>
      */
     public static function aturanDefault(): array
     {
-        $sumber = 'Tabel 3.3 (S01), asumsi perlu dikonfirmasi Propindo.';
+        $sumber = 'Ketentuan PKPA Advokat Propindo';
         $syarat = fn (string $fakta, string $operator, int|float|null $nilai = null, ?string $pembanding = null): array => array_filter(
             ['fakta' => $fakta, 'operator' => $operator, 'nilai' => $nilai, 'fakta_pembanding' => $pembanding], fn (mixed $value): bool => $value !== null,
         );

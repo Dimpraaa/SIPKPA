@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class AturanEvaluasiSeeder extends Seeder
 {
     /**
-     * Membuat versi aturan default R1–R6 (Tabel 3.3) bagi angkatan yang belum mempunyai versi aturan.
+     * Membuat versi aturan default R1–R6 bagi angkatan yang belum mempunyai versi aturan.
      */
     public function run(EvaluasiKelulusanService $service): void
     {

@@ -120,7 +120,7 @@
             @endif
             <p data-pagination-status role="status" aria-live="polite" aria-atomic="true" class="sr-only"></p>
             {{ $slot }}
-            <footer class="workspace-footer"><span>© {{ date('Y') }} Advokat Propindo · SIPKPA</span>@if ($page !== 'dashboard')<span>Ruang kerja akademik <span aria-hidden="true">/</span> Data simulasi penelitian</span>@endif</footer>
+            <footer class="workspace-footer"><span>© {{ date('Y') }} Advokat Propindo · SIPKPA</span></footer>
         </main>
     </div>
 </body>

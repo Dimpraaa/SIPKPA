@@ -49,7 +49,8 @@ class PeringatanDiniTest extends TestCase
             ->assertSee('Nilai telah diperbarui setelah evaluasi. Jalankan evaluasi ulang.')
             ->assertSee($alasan)->assertDontSee('<script>alert(1)</script>', false)
             ->assertDontSee('Random Forest')->assertDontSee('prediksi')
-            ->assertSee('ketentuan sertifikat PKPA PERADI')->assertSee('belum diverifikasi');
+            ->assertSee('Batas minimal kehadiran 80%')
+            ->assertDontSee('PERADI')->assertDontSee('simulasi penelitian')->assertDontSee('Tabel 3.3');
         foreach (['Kehadiran', 'Kode Etik', 'Hukum Acara', 'Tugas Praktik', 'Keaktifan', 'Simulasi UPA'] as $label) {
             $response->assertSee($label);
         }

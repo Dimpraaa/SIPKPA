@@ -216,7 +216,7 @@ class KurikulumTest extends TestCase
             'nilai_tugas_praktik' => 70, 'nilai_keaktifan' => 70, 'nilai_simulasi_upa' => 70,
         ], AcademicReportService::standards($kurikulum));
         $this->get('/kurikulum/'.$kurikulum->id)->assertOk()->assertSee('KKM per komponen nilai')
-            ->assertSeeInOrder(['Kode Etik Advokat', 'Kode Etik', '2', '75'])->assertSee('asumsi simulasi');
+            ->assertSeeInOrder(['Kode Etik Advokat', 'Kode Etik', '2', '75'])->assertDontSee('asumsi simulasi');
         $this->get('/kurikulum/'.$kurikulum->id.'/edit')->assertOk()->assertSee('value="80"', false);
         $payload['materi'][2]['kkm'] = 66;
         $this->put('/kurikulum/'.$kurikulum->id, $payload)->assertSessionHasNoErrors();
@@ -229,7 +229,7 @@ class KurikulumTest extends TestCase
         $materi = KurikulumPkpa::with('materi')->sole()->materi;
         $this->assertSame(['Kode Etik Advokat'], $materi->where('komponen_nilai', 'nilai_kode_etik')->pluck('nama_materi')->all());
         $this->assertCount(10, $materi->where('komponen_nilai', 'nilai_hukum_acara'));
-        $this->assertSame(75, $materi->firstWhere('nama_materi', 'Kode Etik Advokat')->kkm, 'Skenario S01: KKM kode etik 75.');
+        $this->assertSame(75, $materi->firstWhere('nama_materi', 'Kode Etik Advokat')->kkm, 'KKM kode etik default kurikulum 75.');
         $this->assertTrue($materi->where('nama_materi', '!=', 'Kode Etik Advokat')->every(fn ($item): bool => $item->kkm === 70));
     }
 

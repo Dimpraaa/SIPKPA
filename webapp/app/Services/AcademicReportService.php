@@ -18,7 +18,7 @@ class AcademicReportService
      * KKM per komponen nilai. Kehadiran memakai ambang terpisah (80%). Komponen akademik memakai
      * KKM materi kurikulum yang dipetakan ke komponen tersebut; bila beberapa materi memetakan ke
      * komponen yang sama, KKM komponen adalah rata-rata KKM materi berbobot jumlah sesi. Komponen
-     * tanpa materi terpetakan (atau tanpa kurikulum) memakai KKM default 70 (asumsi simulasi).
+     * tanpa materi terpetakan (atau tanpa kurikulum) memakai KKM default 70.
      *
      * @return array<string, int|float>
      */

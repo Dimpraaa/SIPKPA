@@ -16,7 +16,7 @@ export function renderParticipantRadar(root = document) {
                 labels: data.labels,
                 datasets: [
                     { label: 'Nilai peserta', data: data.values, borderColor: chartColors.brand, backgroundColor: 'rgba(23,107,86,0.10)', pointBackgroundColor: chartColors.brand, pointRadius: 3, borderWidth: 2 },
-                    { label: 'Ambang simulasi', data: data.standards, borderColor: chartColors.warning, backgroundColor: 'transparent', borderDash: [5, 4], pointStyle: 'rect', pointRadius: 2, borderWidth: 2 },
+                    { label: 'Batas minimal (KKM)', data: data.standards, borderColor: chartColors.warning, backgroundColor: 'transparent', borderDash: [5, 4], pointStyle: 'rect', pointRadius: 2, borderWidth: 2 },
                 ],
             },
             options: {
