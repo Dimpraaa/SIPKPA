@@ -79,12 +79,12 @@ class PesertaController extends Controller
 
     public function show(PesertaPkpa $peserta, AcademicReportService $reports): View
     {
-        $peserta->load(['angkatan.kurikulum.materi', 'penilaian', 'prediksiTerbaru.modelMl']);
+        $peserta->load(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi', 'evaluasiTerbaru.petugas']);
 
         return view('peserta.show', [
             'peserta' => $peserta, 'features' => PenilaianPkpa::FEATURE_LABELS,
             'standards' => AcademicReportService::standardsFor($peserta), 'radarData' => $reports->radarData($peserta),
-            'riwayat' => $peserta->hasilPrediksi()->with(['modelMl', 'prediktor'])->orderByDesc('tanggal_prediksi')->orderByDesc('id')->paginate(10),
+            'riwayat' => $peserta->hasilEvaluasi()->with(['versi', 'petugas', 'jejak'])->orderByDesc('waktu_evaluasi')->orderByDesc('id')->paginate(10),
         ]);
     }
 
@@ -92,8 +92,8 @@ class PesertaController extends Controller
     {
         DB::transaction(function () use ($peserta): void {
             $peserta = PesertaPkpa::whereKey($peserta->id)->lockForUpdate()->firstOrFail();
-            if ($peserta->hasilPrediksi()->exists()) {
-                throw ValidationException::withMessages(['peserta' => 'Peserta yang memiliki riwayat prediksi tidak dapat dihapus.']);
+            if ($peserta->hasilEvaluasi()->exists()) {
+                throw ValidationException::withMessages(['peserta' => 'Peserta yang memiliki riwayat evaluasi tidak dapat dihapus.']);
             }
             $peserta->penilaian()->delete();
             $peserta->delete();

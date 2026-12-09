@@ -3,9 +3,9 @@
         <x-slot:actions>
             <div class="flex flex-wrap gap-3">
                 <a class="btn-secondary" href="{{ route('peserta.edit', $peserta) }}">Ubah data</a>
-                <form method="POST" action="{{ route('prediksi.individual', $peserta) }}" data-busy>
+                <form method="POST" action="{{ route('evaluasi.peserta', $peserta) }}" data-busy>
                     @csrf
-                    <button type="submit" class="btn">Jalankan prediksi</button>
+                    <button type="submit" class="btn">Jalankan evaluasi</button>
                 </form>
                 <form method="POST" action="{{ route('peserta.destroy', $peserta) }}" data-confirm="Hapus peserta beserta penilaiannya?">
                     @csrf
@@ -59,24 +59,39 @@
         </section>
     </div>
 
+    <section class="panel mb-6 p-6" aria-labelledby="evaluasi-terbaru-title" data-evaluasi-terbaru>
+        <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div><p class="eyebrow">Forward Chaining</p><h2 id="evaluasi-terbaru-title" class="section-title mt-2">Hasil evaluasi terbaru dan jejak aturan</h2>
+                <p class="mt-2 text-xs leading-6 text-slate-600">Versi aturan aktif angkatan: {{ $peserta->angkatan->versiAturanAktif?->kode_versi ?? 'belum tersedia' }} · <a class="link" href="{{ route('aturan.index', ['angkatan_id' => $peserta->angkatan_id]) }}">lihat aturan</a>. Status aktual di atas adalah keputusan resmi staf dan dicatat terpisah.</p></div>
+            @if ($peserta->evaluasiTerbaru && $peserta->penilaian && $peserta->penilaian->updated_at->greaterThan($peserta->evaluasiTerbaru->waktu_evaluasi))
+                <p class="text-xs font-medium text-amber-700">Nilai telah diperbarui setelah evaluasi ini. Jalankan evaluasi ulang.</p>
+            @endif
+        </div>
+        @if ($peserta->evaluasiTerbaru)
+            <x-jejak-evaluasi :hasil="$peserta->evaluasiTerbaru" />
+        @else
+            <p class="empty">Belum ada evaluasi untuk peserta ini.</p>
+        @endif
+    </section>
+
     <section data-pagination-region="riwayat-peserta" class="panel overflow-hidden" aria-labelledby="riwayat-title">
         <div class="p-6">
-            <h2 id="riwayat-title" class="font-bold">Riwayat prediksi individual</h2>
-            <p class="mt-2 text-xs leading-6 text-slate-600">Hasil model tersimpan dari saat prediksi dijalankan. Riwayat tidak menyimpan salinan nilai; penilaian di atas menampilkan nilai terkini. Probabilitas model bukan jaminan kelulusan.</p>
+            <h2 id="riwayat-title" class="font-bold">Riwayat evaluasi</h2>
+            <p class="mt-2 text-xs leading-6 text-slate-600">Setiap hasil menyimpan snapshot fakta dan versi aturan saat evaluasi, sehingga hasil lama tetap dapat diperiksa walaupun nilai atau aturan berubah.</p>
         </div>
-        <div class="overflow-x-auto" role="region" aria-label="Riwayat prediksi peserta" tabindex="0">
+        <div class="overflow-x-auto" role="region" aria-label="Riwayat evaluasi peserta" tabindex="0">
             <table class="w-full">
-                <thead class="bg-slate-50"><tr><th scope="col">Waktu / Model</th><th scope="col">Prediksi</th><th scope="col" class="text-right">Peluang lulus</th><th scope="col">Rekomendasi tindak lanjut</th></tr></thead>
+                <thead class="bg-slate-50"><tr><th scope="col">Waktu / Versi</th><th scope="col">Kesimpulan</th><th scope="col">Jejak aturan</th><th scope="col">Alasan</th></tr></thead>
                 <tbody>
                     @forelse ($riwayat as $item)
                         <tr>
-                            <td class="whitespace-nowrap tabular-nums">{{ $item->tanggal_prediksi->format('d/m/Y H:i') }}<p class="mt-1 text-xs text-slate-500">{{ $item->modelMl->nama_versi }} · {{ $item->prediktor->nama_lengkap }}</p></td>
-                            <td class="whitespace-nowrap"><x-status :value="$item->status_prediksi" /></td>
-                            <td class="whitespace-nowrap text-right tabular-nums"><x-score :value="$item->probabilitas_lulus" :percentage="true" /></td>
-                            <td class="w-80 min-w-80 leading-relaxed text-slate-600">{{ $item->rekomendasi_tindak_lanjut }}</td>
+                            <td class="whitespace-nowrap tabular-nums">{{ $item->waktu_evaluasi->format('d/m/Y H:i') }}<p class="mt-1 text-xs text-slate-500">Versi {{ $item->versi?->kode_versi ?? '—' }} · {{ $item->petugas->nama_lengkap }}</p></td>
+                            <td class="whitespace-nowrap"><x-status :value="$item->status" /></td>
+                            <td class="whitespace-nowrap font-semibold">{{ $item->ringkasanJejak() }}</td>
+                            <td class="w-80 min-w-80 leading-relaxed text-slate-600">{{ $item->keterangan }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="empty">Belum ada prediksi untuk peserta ini.</td></tr>
+                        <tr><td colspan="4" class="empty">Belum ada evaluasi untuk peserta ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -94,13 +109,6 @@
             <script id="participant-radar-data" type="application/json">{!! \Illuminate\Support\Js::encode($radarData) !!}</script>
         @else
             <p class="empty">Penilaian belum tersedia. Lengkapi nilai peserta untuk menampilkan grafik.</p>
-        @endif
-        @if ($peserta->prediksiTerbaru)
-            <div class="context-note mt-5 p-5 text-sm">
-                <p class="font-semibold">Rekomendasi terbaru</p>
-                <p class="mt-2 leading-relaxed">{{ $peserta->prediksiTerbaru->rekomendasi_tindak_lanjut }}</p>
-                <p class="mt-3 text-xs text-slate-500 tabular-nums">{{ $peserta->prediksiTerbaru->modelMl->nama_versi }} · {{ $peserta->prediksiTerbaru->tanggal_prediksi->format('d/m/Y H:i') }}</p>
-            </div>
         @endif
     </section>
 </x-layout>

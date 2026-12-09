@@ -28,13 +28,13 @@
                         @foreach ($features as $key => $label)
                             <tr>
                                 <td>{{ $label }}</td>
-                                <td class="number"><span @class(['low' => $row[$key] < $standards[$key]])>{{ number_format($row[$key], 2, ',', '.') }}</span></td>
+                                <td class="number"><span @class(['low' => $row[$key] !== null && $row[$key] < $standards[$key]])>{{ $row[$key] === null ? 'kosong' : number_format($row[$key], 2, ',', '.') }}</span></td>
                                 <td class="number">{{ $standards[$key] }}{{ $key === 'persen_kehadiran' ? '%' : '' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
-                <p><strong>Nilai akhir rata-rata: {{ number_format((float) $peserta->penilaian->nilai_akhir_rata, 2, ',', '.') }}</strong></p>
+                <p><strong>Nilai akhir rata-rata: {{ $peserta->penilaian->nilai_akhir_rata === null ? '—' : number_format((float) $peserta->penilaian->nilai_akhir_rata, 2, ',', '.') }}</strong></p>
                 <p class="muted">Rata-rata lima nilai akademik, tanpa kehadiran.</p>
             </td>
         </tr>
@@ -42,26 +42,26 @@
     <p><span class="dot"></span>Nilai berwarna merah berada di bawah KKM kurikulum angkatan (kehadiran: minimum {{ $standards['persen_kehadiran'] }}%). KKM default 70 merupakan asumsi simulasi.</p>
     <p><strong>Status aktual: {{ $peserta->penilaian->status_aktual }}</strong></p>
 
-    <h3>Evaluasi prediksi kelulusan</h3>
-    @if ($peserta->prediksiTerbaru)
+    <h3>Evaluasi kelulusan (Forward Chaining)</h3>
+    @if ($peserta->evaluasiTerbaru)
         <table>
-            <thead><tr><th>Prediksi terbaru</th><th class="number">Peluang lulus</th><th class="number">Peluang gagal</th></tr></thead>
+            <thead><tr><th>Kesimpulan</th><th>Jejak aturan</th><th>Versi aturan</th><th>Waktu evaluasi</th></tr></thead>
             <tbody>
                 <tr>
-                    <td>{{ $row['status_prediksi'] }}</td>
-                    <td class="number">{{ number_format($row['probabilitas_lulus'], 2, ',', '.') }}%</td>
-                    <td class="number">{{ number_format($row['probabilitas_gagal'], 2, ',', '.') }}%</td>
+                    <td>{{ $row['status_evaluasi'] }}</td>
+                    <td>{{ $row['jejak'] }}</td>
+                    <td>{{ $row['versi_aturan'] ?? '—' }}</td>
+                    <td>{{ $row['waktu_evaluasi'] }}</td>
                 </tr>
             </tbody>
         </table>
-        <p class="meta">Model: {{ $row['model'] }} · Waktu prediksi: {{ $row['tanggal_prediksi'] }}</p>
-        <p><strong>Rekomendasi tindak lanjut:</strong><br>{{ $row['rekomendasi'] }}</p>
+        <p><strong>Alasan:</strong><br>{{ $row['alasan'] }}</p>
         @if ($row['nilai_diperbarui'])
-            <p class="low">Nilai telah diperbarui. Jalankan ulang prediksi untuk memperbarui rekomendasi.</p>
+            <p class="low">Nilai telah diperbarui setelah evaluasi. Jalankan evaluasi ulang.</p>
         @endif
     @else
-        <p>Belum ada prediksi kelulusan. Jalankan prediksi individual untuk memperoleh evaluasi dan rekomendasi.</p>
+        <p>Belum ada evaluasi kelulusan. Jalankan evaluasi peserta untuk memperoleh kesimpulan dan jejak aturan.</p>
     @endif
-    <p class="meta">Kartu ini menggunakan penilaian yang tercatat saat dicetak. Hasil prediksi dan penetapan kelulusan aktual dicatat secara terpisah.</p>
+    <p class="meta">Kartu ini menggunakan penilaian yang tercatat saat dicetak. Hasil evaluasi dan penetapan kelulusan aktual dicatat secara terpisah.</p>
     <div class="signature keep">Bagian Akademik Advokat Propindo<br>Dicetak {{ $printedAt->format('d F Y') }}<br><br><br>{{ $printedBy }}</div>
 @endsection

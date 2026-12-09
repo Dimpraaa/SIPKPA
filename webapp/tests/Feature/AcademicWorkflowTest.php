@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilPrediksi;
+use App\Models\HasilEvaluasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
@@ -62,10 +62,10 @@ class AcademicWorkflowTest extends TestCase
         $this->assertModelMissing($peserta);
     }
 
-    public function test_prediction_history_prevents_participant_deletion(): void
+    public function test_evaluation_history_prevents_participant_deletion(): void
     {
         $this->actingAs(User::factory()->create());
-        $hasil = HasilPrediksi::factory()->create();
+        $hasil = HasilEvaluasi::factory()->withJejak('R6')->create();
 
         $this->delete(route('peserta.destroy', $hasil->peserta))->assertSessionHasErrors('peserta');
 

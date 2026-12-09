@@ -3,11 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\ModelMl;
 use App\Models\PesertaPkpa;
 use App\Models\User;
+use App\Services\EvaluasiKelulusanService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -48,29 +47,29 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->create(['role' => 'manajemen']);
         $angkatan = AngkatanPkpa::factory()->create();
         $peserta = PesertaPkpa::factory()->for($angkatan, 'angkatan')->create();
-        $model = ModelMl::factory()->create();
-        Http::preventStrayRequests();
-        Http::fake();
+        $versi = app(EvaluasiKelulusanService::class)->buatVersiDefault($angkatan);
+        $aturan = $versi->aturan->first();
         $this->actingAs($user);
 
-        foreach (['dashboard', 'angkatan.index', 'peserta.index', 'model.index', 'prediksi.index'] as $route) {
-            $this->get(route($route))->assertOk()->assertDontSee('action="'.route('model.store').'"', false)->assertDontSee('Tambah peserta');
+        foreach (['dashboard', 'angkatan.index', 'peserta.index', 'aturan.index', 'evaluasi.index'] as $route) {
+            $this->get(route($route))->assertOk()->assertDontSee('action="'.route('versi-aturan.store', $angkatan).'"', false)->assertDontSee('Tambah peserta')->assertDontSee('Evaluasi seluruh peserta');
         }
-        $this->get(route('peserta.show', $peserta))->assertOk()->assertDontSee('Jalankan prediksi');
+        $this->get(route('peserta.show', $peserta))->assertOk()->assertDontSee('Jalankan evaluasi');
         foreach (['angkatan.create', 'peserta.create', 'penilaian.import', 'penilaian.template'] as $route) {
             $this->get(route($route))->assertForbidden();
         }
         foreach ([
             ['POST', route('angkatan.store')], ['PUT', route('angkatan.update', $angkatan)], ['DELETE', route('angkatan.destroy', $angkatan)],
             ['POST', route('peserta.store')], ['PUT', route('peserta.update', $peserta)], ['DELETE', route('peserta.destroy', $peserta)],
-            ['POST', route('penilaian.import.store')], ['POST', route('model.store')], ['PATCH', route('model.activate', $model)],
-            ['POST', route('prediksi.individual', $peserta)], ['POST', route('prediksi.angkatan', $angkatan)],
+            ['POST', route('penilaian.import.store')], ['POST', route('versi-aturan.store', $angkatan)], ['PATCH', route('versi-aturan.activate', $versi)],
+            ['POST', route('aturan.store', $versi)], ['PUT', route('aturan.update', $aturan)], ['PATCH', route('aturan.toggle', $aturan)],
+            ['POST', route('evaluasi.peserta', $peserta)], ['POST', route('evaluasi.angkatan', $angkatan)],
         ] as [$method, $uri]) {
             $this->call($method, $uri)->assertForbidden();
         }
-        Http::assertNothingSent();
         $this->assertDatabaseCount('angkatan_pkpa', 1);
         $this->assertDatabaseCount('peserta_pkpa', 1);
-        $this->assertDatabaseCount('hasil_prediksi', 0);
+        $this->assertDatabaseCount('hasil_evaluasi', 0);
+        $this->assertDatabaseCount('versi_aturan', 1);
     }
 }

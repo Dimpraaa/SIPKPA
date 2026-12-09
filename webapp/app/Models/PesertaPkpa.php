@@ -36,14 +36,14 @@ class PesertaPkpa extends Model
         return $this->hasOne(PenilaianPkpa::class, 'peserta_id');
     }
 
-    public function hasilPrediksi(): HasMany
+    public function hasilEvaluasi(): HasMany
     {
-        return $this->hasMany(HasilPrediksi::class, 'peserta_id');
+        return $this->hasMany(HasilEvaluasi::class, 'peserta_id');
     }
 
-    public function prediksiTerbaru(): HasOne
+    public function evaluasiTerbaru(): HasOne
     {
-        return $this->hasOne(HasilPrediksi::class, 'peserta_id')
-            ->ofMany(['tanggal_prediksi' => 'max', 'id' => 'max']);
+        return $this->hasOne(HasilEvaluasi::class, 'peserta_id')
+            ->ofMany(['waktu_evaluasi' => 'max', 'id' => 'max']);
     }
 }

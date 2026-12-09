@@ -149,32 +149,24 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # PROJECT SPECIFICATION: SIPKPA-PROPINDO
 
-Sistem Prediksi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA) Berbasis Web Menggunakan Algoritma Random Forest pada Advokat Propindo.
+Sistem Informasi Evaluasi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA) Berbasis Web Menggunakan Algoritma Forward Chaining pada Advokat Propindo.
 
 ## 1. Tech Stack & Architecture
-- **Monorepo Structure**:
-  - `/webapp`: Laravel 11 (PHP 8.2+), Blade + Tailwind CSS, Chart.js, Laravel DomPDF, Maatwebsite Laravel Excel.
-  - `/ml-service`: Python 3.10+, FastAPI, Uvicorn, Scikit-Learn, Pandas, NumPy, Joblib.
+- `/webapp`: Laravel 11 (PHP 8.5), Blade + Tailwind CSS, Chart.js, Laravel DomPDF, PhpSpreadsheet. Tidak ada layanan eksternal; inferensi berjalan di PHP.
 - **Database**: MySQL (`db_sipkpa_propindo`).
-- **Communication**: Laravel berkomunikasi dengan Python FastAPI melalui REST API (`Http::post`) ke `http://127.0.0.1:8001`.
+- **Mesin inferensi**: `App\Services\ForwardChainingEngine` (siklus match → select berdasarkan prioritas → fire → tambah fakta, hingga fakta `status` terbentuk). `App\Services\EvaluasiKelulusanService` menyusun fakta awal (kehadiran, nilai komponen, KKM kurikulum angkatan) dan menyimpan hasil beserta jejak aturan.
 
-## 2. Database Schema (6 Core Tables)
-1. `users`: `id`, `nama_lengkap`, `email`, `password`, `role` ENUM('admin_akademik', 'manajemen'), timestamps.
-2. `angkatan_pkpa`: `id`, `kode_angkatan` (unique), `nama_angkatan`, `tanggal_mulai`, `tanggal_selesai`, `status_angkatan` ENUM('berjalan', 'selesai'), timestamps.
-3. `peserta_pkpa`: `id`, `angkatan_id` (FK), `nomor_peserta` (unique), `nama_lengkap`, `jenis_kelamin` ENUM('L','P'), `email`, `no_hp`, `asal_kampus_s1`, `ipk_s1` DECIMAL(3,2), timestamps.
-4. `penilaian_pkpa`: `id`, `peserta_id` (FK unique), `persen_kehadiran` DECIMAL(5,2), `nilai_kode_etik` DECIMAL(5,2), `nilai_hukum_acara` DECIMAL(5,2), `nilai_tugas_praktik` DECIMAL(5,2), `nilai_keaktifan` DECIMAL(5,2), `nilai_simulasi_upa` DECIMAL(5,2), `nilai_akhir_rata` DECIMAL(5,2), `status_aktual` ENUM('Lulus', 'Tidak Lulus', 'Belum Ditentukan'), timestamps.
-5. `model_ml`: `id`, `dibuat_oleh` (FK users), `nama_versi`, `jumlah_data_latih` INT, `jumlah_data_uji` INT, `n_estimators` INT, `max_depth` INT nullable, `criterion` ENUM('gini', 'entropy'), `akurasi` DECIMAL(5,2), `presisi` DECIMAL(5,2), `recall` DECIMAL(5,2), `f1_score` DECIMAL(5,2), `confusion_matrix_json` JSON, `feature_importance_json` JSON, `file_path_model` VARCHAR, `is_active` BOOLEAN, timestamps.
-6. `hasil_prediksi`: `id`, `peserta_id` (FK), `penilaian_id` (FK), `model_id` (FK), `diprediksi_oleh` (FK users), `status_prediksi` ENUM('Lulus', 'Berisiko Tidak Lulus'), `probabilitas_lulus` DECIMAL(5,2), `probabilitas_gagal` DECIMAL(5,2), `rekomendasi_tindak_lanjut` TEXT, `tanggal_prediksi` DATETIME, timestamps.
+## 2. Database Schema (inti)
+- `users`, `angkatan_pkpa`, `peserta_pkpa`, `penilaian_pkpa` (nilai boleh kosong; `status_aktual` = keputusan resmi petugas), `kurikulum_pkpa` + materi/KKM.
+- `versi_aturan`: versi basis aturan per angkatan (`draf`, `aktif`, `arsip`). Versi yang sudah dipakai `hasil_evaluasi` terkunci; perubahan dilakukan lewat versi baru.
+- `aturan_evaluasi`: `kode`, `kondisi` JSON (`logika` semua/salah_satu, daftar `syarat`), `hasil_fakta`, `hasil_nilai`, `keterangan`, `prioritas` (1 = tertinggi), `aktif`.
+- `hasil_evaluasi`: status (Lulus, Belum Lulus, Data Belum Lengkap, Evaluasi Ditunda, Masukan Ditolak), keterangan, `snapshot_fakta` JSON, versi aturan, petugas, waktu.
+- `jejak_aturan`: urutan aturan yang terpenuhi dan dijalankan per siklus, beserta fakta baru.
 
-## 3. Mandatory Features & 8 Outputs (Luaran Wajib)
-- **LUA-01**: Dashboard — Grafik Donut/Pie Proporsi Prediksi Kelulusan per Angkatan ("Lulus" vs "Berisiko Tidak Lulus").
-- **LUA-02**: Dashboard — Grafik Bar/Line Tren Rata-Rata Nilai & Tingkat Kelulusan Antar-Angkatan.
-- **LUA-03**: Dashboard — Visualisasi Horizontal Bar Feature Importance Algoritma Random Forest ($X_1$ s/d $X_6$).
-- **LUA-04**: Dashboard — Visualisasi Tabel Confusion Matrix (TP, TN, FP, FN) & Metrik Evaluasi (Accuracy, Precision, Recall, F1-Score).
-- **LUA-05**: Report — Laporan Daftar Peserta Berisiko Tidak Lulus / Peringatan Dini Remedial (Filterable + Export PDF & Excel).
-- **LUA-06**: Report — Laporan Rekapitulasi Penilaian & Prediksi Lengkap per Angkatan (Export PDF & Excel).
-- **LUA-07**: Report — Kartu Hasil Studi (KHS) & Evaluasi Individual Peserta PKPA dengan Grafik Radar & Rekomendasi (Export PDF).
-- **LUA-08**: Report — Laporan Riwayat Pengujian & Parameter Model Random Forest (Log perbandingan eksperimen hyperparameter, Export PDF).
+## 3. Luaran Wajib
+- Dashboard: proporsi status evaluasi, tren nilai antar-angkatan, ringkasan pengujian aturan (kesesuaian dengan `status_aktual` dan cakupan aturan).
+- Halaman Aturan Evaluasi (lihat, tambah, ubah, nonaktifkan, versi baru) dan Evaluasi Kelulusan dengan jejak aturan.
+- Laporan peringatan dini, rekapitulasi per angkatan, dan KHS individual (PDF & Excel).
 
 ## 4. Coding Guidelines
 - Gunakan Bahasa Indonesia yang baku untuk seluruh label antarmuka (UI), pesan validasi, dan nama kolom sesuai spesifikasi.

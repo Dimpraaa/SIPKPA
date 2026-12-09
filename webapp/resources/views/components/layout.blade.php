@@ -1,6 +1,6 @@
 @props(['title', 'description' => 'Pengelolaan akademik Pendidikan Khusus Profesi Advokat.', 'page' => null])
 @php
-    $section = request()->routeIs('model.*', 'prediksi.*') ? 'Analitik & Pemodelan' : (request()->routeIs('laporan.*') ? 'Pelaporan Akademik' : 'Ruang Akademik');
+    $section = request()->routeIs('aturan.*', 'evaluasi.*') ? 'Evaluasi Forward Chaining' : (request()->routeIs('laporan.*') ? 'Pelaporan Akademik' : 'Ruang Akademik');
 @endphp
 
 <!DOCTYPE html>
@@ -12,7 +12,7 @@
     <title>{{ $title }} · SIPKPA Propindo</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body @class(['workspace-page', 'prediksi-page' => $page === 'prediksi', 'peringatan-page' => $page === 'peringatan', 'dashboard-page' => $page === 'dashboard'])>
+<body @class(['workspace-page', 'evaluasi-page' => $page === 'evaluasi', 'peringatan-page' => $page === 'peringatan', 'dashboard-page' => $page === 'dashboard'])>
     <a class="skip-link" href="#main-content">Langsung ke konten utama</a>
     <header class="workspace-mobile-header">
         <a href="{{ route('dashboard') }}" class="brand-wordmark">SIPKPA <span>PROPINDO</span></a>
@@ -39,8 +39,8 @@
                 'angkatan.index' => ['Angkatan PKPA', 'calendar'],
                 'kurikulum.index' => ['Kurikulum PKPA', 'clipboard'],
                 'peserta.index' => ['Peserta & Penilaian', 'users'],
-                'model.index' => ['Eksperimen Model', 'model'],
-                'prediksi.index' => ['Prediksi Kelulusan', 'prediction'],
+                'aturan.index' => ['Aturan Evaluasi', 'aturan'],
+                'evaluasi.index' => ['Evaluasi Kelulusan', 'evaluasi'],
             ] as $route => [$label, $icon])
                 @php($active = request()->routeIs($route === 'dashboard' ? $route : explode('.', $route)[0].'.*'))
                 <a href="{{ route($route) }}" @if ($active) aria-current="page" @endif
@@ -56,7 +56,6 @@
             @foreach ([
                 'laporan.berisiko' => ['Peringatan Dini', 'warning'],
                 'laporan.rekap' => ['Rekapitulasi Angkatan', 'report'],
-                'laporan.model' => ['Riwayat Evaluasi Model', 'clipboard'],
             ] as $name => [$label, $icon])
                 @php($active = request()->routeIs($name))
                 <a href="{{ route($name) }}" @if ($active) aria-current="page" @endif

@@ -1,12 +1,12 @@
 import { initTablePagination } from './table-pagination.js';
 import { initActionMenus } from './action-menu.js';
-import { initPredictionDetails } from './prediction-details.js';
+import { initDetailDialogs } from './detail-dialogs.js';
 import { initKurikulumForm } from './kurikulum-form.js';
 
 initTablePagination();
 initKurikulumForm();
 if (document.querySelector('[data-action-menu]')) initActionMenus();
-if (document.querySelector('.prediksi-page, .peringatan-page')) initPredictionDetails();
+if (document.querySelector('.evaluasi-page, .peringatan-page')) initDetailDialogs();
 document.querySelectorAll('[data-chart-loading]').forEach((message) => { message.hidden = false; });
 
 if (document.querySelector('#dashboard-chart-data')) {

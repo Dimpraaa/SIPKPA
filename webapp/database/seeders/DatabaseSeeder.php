@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\AngkatanPkpa;
+use App\Models\KurikulumPkpa;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
@@ -46,10 +47,13 @@ class DatabaseSeeder extends Seeder
                         'tanggal_mulai' => $dataAngkatan['mulai'],
                         'tanggal_selesai' => $dataAngkatan['selesai'],
                         'status_angkatan' => $dataAngkatan['status'],
+                        'kurikulum_id' => KurikulumPkpa::where('versi', 'PROPINDO-V1')->value('id'),
                     ],
                 );
 
-                $pesertaDenganNoise = $dataAngkatan['status'] === 'selesai'
+                // Keputusan resmi staf (status_aktual) disimulasikan dengan beberapa perbedaan
+                // agar kesesuaian hasil Forward Chaining dengan keputusan staf dapat diuji (3.7).
+                $pesertaBerbeda = $dataAngkatan['status'] === 'selesai'
                     ? fake()->randomElements(range(1, $dataAngkatan['jumlah']), 8)
                     : [];
 
@@ -68,10 +72,9 @@ class DatabaseSeeder extends Seeder
 
                     if ($dataAngkatan['status'] === 'selesai') {
                         $memenuhiKriteria = $penilaian->persen_kehadiran >= 80
-                            && $penilaian->nilai_hukum_acara >= 70
-                            && $penilaian->nilai_tugas_praktik >= 70;
+                            && $penilaian->nilai_kode_etik >= 75;
 
-                        if (in_array($nomor, $pesertaDenganNoise, true)) {
+                        if (in_array($nomor, $pesertaBerbeda, true)) {
                             $memenuhiKriteria = ! $memenuhiKriteria;
                         }
 
@@ -86,6 +89,8 @@ class DatabaseSeeder extends Seeder
             }
         });
 
-        $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, 250 peserta dan penilaian (noise historis 8%).');
+        $this->call(AturanEvaluasiSeeder::class);
+
+        $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, 250 peserta dan penilaian, serta aturan default R1–R6 per angkatan.');
     }
 }

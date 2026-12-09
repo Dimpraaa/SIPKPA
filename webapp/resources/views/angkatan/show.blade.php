@@ -2,6 +2,7 @@
     <x-slot:actions>
         <a class="btn-secondary" href="{{ route('angkatan.index') }}"><x-icon name="chevron-left" /> Daftar angkatan</a>
         <a class="btn-secondary" href="{{ route('peserta.index', ['angkatan_id' => $angkatan->id]) }}">Lihat peserta</a>
+        <a class="btn-secondary" href="{{ route('aturan.index', ['angkatan_id' => $angkatan->id]) }}">Aturan evaluasi</a>
         @if (auth()->user()->role === 'admin_akademik')<a class="btn" href="{{ route('angkatan.edit', $angkatan) }}"><x-icon name="edit" /> Ubah angkatan</a>@endif
     </x-slot:actions>
     <section class="panel mb-6 p-6" aria-label="Informasi angkatan">

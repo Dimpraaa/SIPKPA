@@ -229,7 +229,8 @@ class KurikulumTest extends TestCase
         $materi = KurikulumPkpa::with('materi')->sole()->materi;
         $this->assertSame(['Kode Etik Advokat'], $materi->where('komponen_nilai', 'nilai_kode_etik')->pluck('nama_materi')->all());
         $this->assertCount(10, $materi->where('komponen_nilai', 'nilai_hukum_acara'));
-        $this->assertTrue($materi->every(fn ($item): bool => $item->kkm === 70));
+        $this->assertSame(75, $materi->firstWhere('nama_materi', 'Kode Etik Advokat')->kkm, 'Skenario S01: KKM kode etik 75.');
+        $this->assertTrue($materi->where('nama_materi', '!=', 'Kode Etik Advokat')->every(fn ($item): bool => $item->kkm === 70));
     }
 
     private function payload(string $versi = 'V1'): array

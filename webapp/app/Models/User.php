@@ -17,14 +17,9 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
-    public function modelMl(): HasMany
+    public function hasilEvaluasi(): HasMany
     {
-        return $this->hasMany(ModelMl::class, 'dibuat_oleh');
-    }
-
-    public function hasilPrediksi(): HasMany
-    {
-        return $this->hasMany(HasilPrediksi::class, 'diprediksi_oleh');
+        return $this->hasMany(HasilEvaluasi::class, 'petugas_id');
     }
 
     /**

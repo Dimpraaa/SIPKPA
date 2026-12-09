@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilPrediksi;
-use App\Models\ModelMl;
+use App\Models\HasilEvaluasi;
+use App\Models\JejakAturan;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
+use App\Services\AcademicReportService;
+use App\Services\ForwardChainingEngine;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -20,22 +22,22 @@ class DashboardController extends Controller
         $angkatanId = isset($filters['angkatan_id']) ? (int) $filters['angkatan_id'] : null;
         $angkatan = AngkatanPkpa::withCount('peserta')->orderBy('tanggal_mulai')->orderBy('id')->get();
         $angkatanTerpilih = $angkatanId !== null ? $angkatan->firstWhere('id', $angkatanId) : null;
-        $modelAktif = ModelMl::where('is_active', true)->first();
 
-        $prediksiTerbaru = $this->latestPredictions($angkatanId);
-        $proporsi = (clone $prediksiTerbaru)->selectRaw('status_prediksi, COUNT(*) as jumlah')
-            ->groupBy('status_prediksi')->pluck('jumlah', 'status_prediksi');
+        $evaluasiTerbaru = $this->latestEvaluations($angkatanId);
+        $proporsi = (clone $evaluasiTerbaru)->selectRaw('status, COUNT(*) as jumlah')
+            ->groupBy('status')->pluck('jumlah', 'status');
         $jumlahPeserta = PesertaPkpa::when($angkatanId !== null, fn (Builder $query): Builder => $query->where('angkatan_id', $angkatanId))->count();
-        $lulus = (int) ($proporsi['Lulus'] ?? 0);
-        $berisiko = (int) ($proporsi['Berisiko Tidak Lulus'] ?? 0);
-        $terprediksi = $lulus + $berisiko;
+        $statusEvaluasi = [];
+        foreach (ForwardChainingEngine::STATUS as $status) {
+            $statusEvaluasi[$status] = (int) ($proporsi[$status] ?? 0);
+        }
+        $dievaluasi = array_sum($statusEvaluasi);
         $ringkasan = [
             'peserta' => $jumlahPeserta,
-            'lulus' => $lulus,
-            'berisiko' => $berisiko,
-            'terprediksi' => $terprediksi,
-            'belum_prediksi' => $jumlahPeserta - $terprediksi,
-            'cakupan' => $jumlahPeserta > 0 ? round($terprediksi / $jumlahPeserta * 100, 2) : null,
+            'lulus' => $statusEvaluasi[ForwardChainingEngine::STATUS_LULUS],
+            'perhatian' => $dievaluasi - $statusEvaluasi[ForwardChainingEngine::STATUS_LULUS],
+            'dievaluasi' => $dievaluasi,
+            'belum_evaluasi' => $jumlahPeserta - $dievaluasi,
         ];
 
         $agregatNilai = PenilaianPkpa::join('peserta_pkpa', 'peserta_pkpa.id', '=', 'penilaian_pkpa.peserta_id')
@@ -84,20 +86,7 @@ class DashboardController extends Controller
             'belum_ditentukan' => $jumlahPenilaian - $jumlahStatusDitentukan,
         ];
 
-        $featureImportance = [];
-        foreach (PenilaianPkpa::FEATURE_LABELS as $feature => $label) {
-            $value = $modelAktif?->feature_importance_json[$feature] ?? null;
-            $featureImportance[] = [
-                'fitur' => $feature,
-                'label' => $label,
-                'persentase' => is_numeric($value) ? round((float) $value * 100, 2) : null,
-            ];
-        }
-        $evaluasi = [];
-        foreach (['akurasi' => 'Akurasi', 'presisi' => 'Presisi', 'recall' => 'Recall', 'f1_score' => 'F1-Score'] as $metric => $label) {
-            $evaluasi[] = ['label' => $label, 'nilai' => $modelAktif !== null ? (float) $modelAktif->{$metric} : null];
-        }
-        $confusionMatrix = $modelAktif?->confusion_matrix_json;
+        $pengujian = $this->rulesTesting($angkatanId, $angkatanTerpilih);
         $chartData = [
             'akademik' => [
                 'labels' => array_column($tren, 'angkatan'),
@@ -108,29 +97,53 @@ class DashboardController extends Controller
                 'labels' => ['Lulus', 'Tidak Lulus', 'Belum Ditentukan', 'Belum dinilai'],
                 'values' => [$akademik['lulus'], $akademik['tidak_lulus'], $akademik['belum_ditentukan'], $akademik['belum_dinilai']],
             ],
-            'prediksi' => [
-                'labels' => ['Lulus', 'Berisiko Tidak Lulus'],
-                'values' => [$lulus, $berisiko],
+            'evaluasi' => [
+                'labels' => array_keys($statusEvaluasi),
+                'values' => array_values($statusEvaluasi),
             ],
         ];
 
         return view('dashboard', [
             'angkatan' => $angkatan, 'angkatanTerpilih' => $angkatanTerpilih, 'ringkasan' => $ringkasan, 'akademik' => $akademik,
-            'modelAktif' => $modelAktif, 'tren' => $tren, 'features' => PenilaianPkpa::FEATURE_LABELS,
-            'featureImportance' => $featureImportance, 'evaluasi' => $evaluasi,
-            'confusionMatrix' => $confusionMatrix, 'chartData' => $chartData,
-            'riwayat' => (clone $prediksiTerbaru)->with(['peserta.angkatan', 'modelMl'])
-                ->orderByDesc('tanggal_prediksi')->orderByDesc('id')->limit(5)->get(),
+            'tren' => $tren, 'features' => PenilaianPkpa::FEATURE_LABELS,
+            'statusEvaluasi' => $statusEvaluasi, 'pengujian' => $pengujian, 'chartData' => $chartData,
+            'riwayat' => (clone $evaluasiTerbaru)->with(['peserta.angkatan', 'versi', 'jejak'])
+                ->orderByDesc('waktu_evaluasi')->orderByDesc('id')->limit(5)->get(),
         ]);
     }
 
-    /** @return Builder<HasilPrediksi> */
-    private function latestPredictions(?int $angkatanId): Builder
+    /** @return Builder<HasilEvaluasi> */
+    private function latestEvaluations(?int $angkatanId): Builder
     {
-        return HasilPrediksi::where('id', function (QueryBuilder $query): void {
-            $query->select('terbaru.id')->from('hasil_prediksi as terbaru')
-                ->whereColumn('terbaru.peserta_id', 'hasil_prediksi.peserta_id')
-                ->orderByDesc('terbaru.tanggal_prediksi')->orderByDesc('terbaru.id')->limit(1);
+        return HasilEvaluasi::where('id', function (QueryBuilder $query): void {
+            $query->select('terbaru.id')->from('hasil_evaluasi as terbaru')
+                ->whereColumn('terbaru.peserta_id', 'hasil_evaluasi.peserta_id')
+                ->orderByDesc('terbaru.waktu_evaluasi')->orderByDesc('terbaru.id')->limit(1);
         })->when($angkatanId !== null, fn (Builder $query): Builder => $query->whereHas('peserta', fn (Builder $query): Builder => $query->where('angkatan_id', $angkatanId)));
+    }
+
+    /**
+     * Ukuran pengujian pada 3.7: kesesuaian = kasus sesuai / kasus dibandingkan dengan keputusan staf;
+     * cakupan aturan = aturan unik yang dijalankan / seluruh aturan aktif versi aktif angkatan.
+     *
+     * @return array{dibandingkan: int, sesuai: int, kesesuaian: ?float, versi: ?string, aturan_aktif: int, aturan_dijalankan: list<string>, cakupan: ?float}
+     */
+    private function rulesTesting(?int $angkatanId, ?AngkatanPkpa $angkatan): array
+    {
+        $pasangan = $this->latestEvaluations($angkatanId)->with('peserta.penilaian')->get(['id', 'peserta_id', 'status', 'versi_id'])
+            ->map(fn (HasilEvaluasi $hasil): ?string => AcademicReportService::kesesuaian($hasil->status, $hasil->peserta->penilaian?->status_aktual))
+            ->filter();
+        $sesuai = $pasangan->filter(fn (string $hasil): bool => $hasil === 'Sesuai')->count();
+        $versi = $angkatan?->versiAturan()->where('status', 'aktif')->with('aturan')->first();
+        $aktif = $versi?->aturan->where('aktif', true)->pluck('kode')->all() ?? [];
+        $dijalankan = $versi ? JejakAturan::whereHas('hasil', fn (Builder $query): Builder => $query->where('versi_id', $versi->id))
+            ->distinct()->orderBy('kode_aturan')->pluck('kode_aturan')->intersect($aktif)->values()->all() : [];
+
+        return [
+            'dibandingkan' => $pasangan->count(), 'sesuai' => $sesuai,
+            'kesesuaian' => $pasangan->count() > 0 ? round($sesuai / $pasangan->count() * 100, 2) : null,
+            'versi' => $versi?->kode_versi, 'aturan_aktif' => count($aktif), 'aturan_dijalankan' => $dijalankan,
+            'cakupan' => count($aktif) > 0 ? round(count($dijalankan) / count($aktif) * 100, 2) : null,
+        ];
     }
 }

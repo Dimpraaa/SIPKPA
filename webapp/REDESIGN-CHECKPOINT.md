@@ -1,5 +1,7 @@
 # Checkpoint redesign SIPKPA
 
+> Catatan: dokumen ini mencatat redesign sebelum migrasi ke Forward Chaining (Desember 2026). Rujukan Random Forest, model, dan prediksi di bawah bersifat historis.
+
 ## Arah visual dan audit (Fase 1)
 
 - Referensi DesignPrompts: URL tidak disertakan dalam konteks. Menggunakan arah cadangan editorial enterprise, **Premium Academic Analytics Workspace**.

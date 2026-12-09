@@ -1,0 +1,79 @@
+@layer components {
+    .evaluasi-research-note { @apply mb-6 border-l-2 px-4 py-1 text-sm leading-6; border-color: var(--peserta-accent); color: var(--peserta-muted); }
+    .evaluasi-operations { @apply mb-6; }
+    .evaluasi-intro { @apply flex flex-wrap items-center justify-between gap-4 border-l-4 border-teal-700 bg-teal-50 px-5 py-5; border-top-left-radius: var(--radius-panel); border-top-right-radius: var(--radius-panel); }
+    .evaluasi-intro h2 { color: var(--peserta-primary); overflow-wrap: anywhere; }
+    .evaluasi-eyebrow { @apply text-[10px] font-semibold tracking-widest uppercase; color: var(--brand); }
+    .batch-readiness { @apply mt-3 h-1 max-w-64 bg-slate-200; }
+    .batch-readiness > span { display: block; height: 100%; background: var(--brand); }
+    .evaluasi-batch-heading { @apply border-t px-5 pt-4; border-color: var(--peserta-border); }
+    .evaluasi-batch-list { @apply px-5; }
+    .evaluasi-batch-list li { @apply flex flex-wrap items-center justify-between gap-4 py-4; }
+    .evaluasi-batch-list li + li { border-top: 1px solid var(--peserta-border); }
+    .evaluasi-batch-list h3 { overflow-wrap: anywhere; }
+    .evaluasi-page .btn:disabled { cursor: not-allowed; }
+    .evaluasi-filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+    .evaluasi-filters .peserta-search { grid-column: auto; }
+    .evaluasi-filters .peserta-filter-actions { grid-column: auto; }
+    .evaluasi-table { min-width: 960px; }
+    .evaluasi-table.peserta-table-is-empty { min-width: 0; }
+    .evaluasi-table .peserta-identity { min-width: 11rem; width: 22%; }
+    .evaluasi-cohort { @apply min-w-30; color: var(--muted); overflow-wrap: anywhere; }
+    .evaluasi-result { min-width: 11rem; }
+    .evaluasi-meta { @apply mt-1 text-xs leading-4 text-slate-600; overflow-wrap: anywhere; }
+    .evaluasi-summary { @apply min-w-36 text-xs leading-5 text-slate-600; max-width: 14rem; overflow-wrap: anywhere; }
+    .evaluasi-table .peserta-detail { @apply whitespace-nowrap; }
+
+    .evaluasi-dialog { @apply m-auto border bg-white p-0 text-left text-sm font-normal text-slate-900; border-radius: var(--radius-panel); box-shadow: var(--elevation-float); width: min(48rem, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 48px); overflow-y: auto; border-color: var(--peserta-border); white-space: normal; }
+    .evaluasi-dialog::backdrop { background: rgb(16 47 40 / 50%); }
+    .evaluasi-dialog-header { @apply sticky top-0 z-10 flex items-start justify-between gap-4 border-t-4 border-b border-t-teal-700 bg-white px-6 py-5; border-bottom-color: var(--peserta-border); }
+    .evaluasi-dialog-header h2 { color: var(--peserta-primary); overflow-wrap: anywhere; font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; }
+    .evaluasi-dialog-header form { @apply shrink-0; }
+    .evaluasi-dialog-body { @apply px-6; }
+    .evaluasi-dialog-body > p { @apply py-5; }
+    .evaluasi-dialog-body section { @apply border-t py-5; border-color: var(--peserta-border); }
+    .evaluasi-detail-heading { @apply text-sm font-semibold; color: var(--peserta-primary); }
+    .evaluasi-detail-results { @apply mt-4 grid grid-cols-3 gap-4; }
+    .evaluasi-detail-results > div { @apply min-w-0; }
+    .evaluasi-detail-results dd.font-semibold { @apply text-2xl tracking-tight; }
+    .evaluasi-detail-results dt, .evaluasi-detail-metadata dt, .evaluasi-detail-features dt { @apply text-xs leading-5 text-slate-600; }
+    .evaluasi-detail-results dd, .evaluasi-detail-metadata dd, .evaluasi-detail-features dd { @apply mt-1 leading-6; overflow-wrap: anywhere; }
+    .evaluasi-detail-metadata { @apply mt-5 grid grid-cols-3 gap-4; }
+    .evaluasi-detail-features { @apply mt-4 grid grid-cols-3 gap-x-5 gap-y-4; }
+    .evaluasi-recommendation { @apply mt-3 border-l-2 border-teal-600 bg-slate-50 px-4 py-3 whitespace-pre-line text-sm leading-6; overflow-wrap: anywhere; }
+    .evaluasi-dialog-footer { @apply grid gap-4 border-t bg-slate-50 px-6 py-5; border-color: var(--peserta-border); }
+    .evaluasi-dialog-footer > p { overflow-wrap: anywhere; }
+    .evaluasi-page:has(.evaluasi-dialog[open]) { overflow: hidden; }
+
+    @media (max-width: 767px) {
+        .evaluasi-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+        .evaluasi-filters .peserta-filter-actions { grid-column: 1 / -1; }
+        .evaluasi-detail-results, .evaluasi-detail-features { @apply grid-cols-2; }
+        .evaluasi-detail-results > div:first-child { grid-column: 1 / -1; }
+        .evaluasi-detail-metadata { @apply grid-cols-1 gap-3; }
+    }
+
+    @media (max-width: 479px) {
+        .evaluasi-filters { grid-template-columns: minmax(0, 1fr); }
+        .evaluasi-intro, .evaluasi-dialog-header, .evaluasi-dialog-footer { @apply px-4; }
+        .evaluasi-batch-heading, .evaluasi-batch-list, .evaluasi-dialog-body { @apply px-4; }
+        .evaluasi-batch-list form, .evaluasi-batch-list .btn { width: 100%; }
+        .evaluasi-dialog-footer .flex > a, .evaluasi-dialog-footer .flex > form, .evaluasi-dialog-footer .btn { width: 100%; }
+    }
+}
+
+@layer components {
+    .jejak-evaluasi { @apply grid gap-4 text-sm; }
+    .jejak-ringkasan { @apply grid grid-cols-2 gap-4 sm:grid-cols-4; }
+    .jejak-ringkasan dt { @apply text-xs leading-5 text-slate-600; }
+    .jejak-ringkasan dd { @apply mt-1 leading-6; overflow-wrap: anywhere; }
+    .jejak-alasan { @apply border-l-2 border-teal-600 bg-slate-50 px-4 py-3 leading-6; overflow-wrap: anywhere; }
+    .jejak-langkah { @apply grid gap-3; }
+    .jejak-langkah li { @apply grid gap-1 border px-4 py-3 leading-6; border-color: var(--peserta-border); border-radius: var(--radius-control); }
+    .jejak-langkah code, .jejak-fakta code { @apply ml-1 rounded bg-teal-50 px-1.5 py-0.5 text-xs text-teal-900; }
+    .jejak-siklus { @apply text-[10px] font-semibold tracking-widest uppercase; color: var(--brand); }
+    .jejak-fakta > summary { @apply cursor-pointer text-sm font-semibold text-teal-800; }
+    .jejak-fakta dl { @apply mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4; }
+    .jejak-fakta dt { @apply text-xs text-slate-600; }
+    .jejak-fakta dd { @apply font-semibold; }
+}

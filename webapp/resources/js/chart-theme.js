@@ -109,7 +109,7 @@ export const donutTotal = {
         ctx.fillText(chartNumber(total, 0), x, y - 1);
         ctx.fillStyle = chartColors.muted;
         ctx.font = '11px "Instrument Sans", "Segoe UI", sans-serif';
-        ctx.fillText('terprediksi', x, y + 21);
+        ctx.fillText('dievaluasi', x, y + 21);
         ctx.restore();
     },
 };

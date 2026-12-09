@@ -71,7 +71,7 @@ class PesertaIndexTest extends TestCase
 
         $response = $this->get(route('peserta.index', ['status_aktual' => $status]));
 
-        $response->assertOk()->assertSee('Status aktual adalah keputusan akademik, bukan hasil prediksi.');
+        $response->assertOk()->assertSee('Status aktual adalah keputusan resmi staf, terpisah dari hasil evaluasi Forward Chaining.');
         $this->assertSame([$participants[$status]->id], $response->viewData('peserta')->getCollection()->modelKeys());
     }
 

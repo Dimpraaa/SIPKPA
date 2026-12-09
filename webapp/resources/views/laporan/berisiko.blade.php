@@ -1,4 +1,4 @@
-<x-layout title="Peringatan Dini" description="Pantau indikator akademik dan hasil prediksi peserta yang memerlukan perhatian." page="peringatan">
+<x-layout title="Peringatan Dini" description="Pantau peserta yang hasil evaluasi Forward Chaining terbarunya memerlukan tindak lanjut." page="peringatan">
     <x-slot:actions>
         <div class="peringatan-export-actions">
             <a class="btn-secondary" href="{{ route('laporan.berisiko.export', ['format' => 'pdf', ...$filters]) }}"><x-icon name="download" /> Unduh PDF</a>
@@ -6,23 +6,23 @@
         </div>
     </x-slot:actions>
 
-    @php($hasFilters = request()->filled('q') || request()->filled('angkatan_id') || request()->filled('min_gagal'))
+    @php($hasFilters = request()->filled('q') || request()->filled('angkatan_id') || request()->filled('status'))
 
     @include('laporan.tabs')
 
     <div class="peringatan-context">
         <p class="eyebrow mb-2">Dasar tindak lanjut</p>
-        <p>Daftar mengikuti prediksi terbaru <strong>Berisiko Tidak Lulus</strong>. Indikator menandai nilai terkini di bawah KKM kurikulum angkatan atau minimum kehadiran; keduanya bukan keputusan kelulusan resmi.</p>
+        <p>Daftar mengikuti hasil evaluasi terbaru <strong>Belum Lulus</strong>, <strong>Data Belum Lengkap</strong>, <strong>Evaluasi Ditunda</strong>, atau <strong>Masukan Ditolak</strong>, lengkap dengan jejak aturannya. Indikator menandai nilai terkini di bawah KKM kurikulum angkatan atau minimum kehadiran; keduanya bukan keputusan kelulusan resmi.</p>
         <details>
             <summary>Dasar pemantauan, KKM, dan minimum kehadiran</summary>
-            <p>KKM komponen akademik diatur per materi di halaman Kurikulum dan mengikuti kurikulum tiap angkatan; komponen tanpa materi terpetakan memakai KKM default 70 yang merupakan asumsi simulasi. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI, tetapi penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Indikator dihitung dari nilai terkini, sedangkan prediksi dan rekomendasi berasal dari hasil terakhir yang tersimpan.</p>
+            <p>KKM komponen akademik diatur per materi di halaman Kurikulum dan mengikuti kurikulum tiap angkatan; komponen tanpa materi terpetakan memakai KKM default 70 yang merupakan asumsi simulasi. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI, tetapi penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Indikator dihitung dari nilai terkini, sedangkan kesimpulan dan jejak aturan berasal dari evaluasi terakhir yang tersimpan.</p>
         </details>
     </div>
 
     <section class="peserta-workspace" aria-labelledby="peringatan-title">
         <div class="peserta-section-heading">
             <div><h2 id="peringatan-title">Pemantauan peserta</h2><p class="mt-1 text-xs leading-5 text-slate-600">Tinjau indikator, prioritaskan pemeriksaan, dan buka detail pembinaan.</p></div>
-            <span class="text-xs text-slate-600">Satu baris per peserta · Prediksi terbaru</span>
+            <span class="text-xs text-slate-600">Satu baris per peserta · Evaluasi terbaru</span>
         </div>
         <form method="GET" action="{{ route('laporan.berisiko') }}" class="peserta-filters peringatan-filters" role="search" aria-label="Pencarian dan filter pemantauan">
             <div class="peserta-search">
@@ -39,19 +39,17 @@
                 </select>
             </div>
             <div>
-                <label class="label" for="min_gagal">Estimasi Tidak Lulus min. (%)</label>
-                <input class="input" id="min_gagal" name="min_gagal" type="number" min="0" max="100" step="0.01" value="{{ $filters['min_gagal'] ?? '' }}" placeholder="Tanpa batas minimum" aria-describedby="peringatan-estimate-help">
-            </div>
-            <div>
-                <label class="label" for="urutan">Urutkan</label>
-                <select class="input" name="urutan" id="urutan">
-                    <option value="nama" @selected(($filters['urutan'] ?? 'nama') === 'nama')>Nama peserta A–Z</option>
-                    <option value="estimasi_tertinggi" @selected(($filters['urutan'] ?? '') === 'estimasi_tertinggi')>Estimasi Tidak Lulus tertinggi</option>
+                <label class="label" for="status">Hasil evaluasi</label>
+                <select class="input" name="status" id="status">
+                    <option value="">Semua yang perlu ditindaklanjuti</option>
+                    @foreach ($statusPerhatian as $item)
+                        <option value="{{ $item }}" @selected(($filters['status'] ?? '') === $item)>{{ $item }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="peserta-filter-actions">
                 <button class="btn-secondary" type="submit">Terapkan</button>
-                @if ($hasFilters || request()->filled('urutan'))<a class="peserta-reset" href="{{ route('laporan.berisiko') }}">Reset filter</a>@endif
+                @if ($hasFilters)<a class="peserta-reset" href="{{ route('laporan.berisiko') }}">Reset filter</a>@endif
             </div>
         </form>
 
@@ -63,15 +61,15 @@
             </div>
             <div class="peserta-table-context">
                 <p><strong class="font-semibold tabular-nums">{{ number_format($total, 0, ',', '.') }}</strong> peserta untuk ditinjau{{ $hasFilters ? ' sesuai filter' : '' }}</p>
-                <p>{{ ($filters['urutan'] ?? 'nama') === 'estimasi_tertinggi' ? 'Estimasi Tidak Lulus tertinggi' : 'Nama A–Z' }} · 20 per halaman</p>
+                <p>Nama A–Z · 20 per halaman</p>
             </div>
-            <p id="peringatan-estimate-help" class="peringatan-table-help">Persentase adalah estimasi klasifikasi model pada data simulasi, bukan kepastian kelulusan. Indikator nilai ditampilkan terpisah.</p>
+            <p id="peringatan-estimate-help" class="peringatan-table-help">Kesimpulan dan jejak aturan berasal dari evaluasi Forward Chaining terakhir. Indikator nilai ditampilkan terpisah.</p>
             <p id="peringatan-scroll-help" @class(['peserta-scroll-help', 'sr-only' => ! count($rows)])>Geser tabel ke samping untuk melihat seluruh kolom dan tindakan.</p>
             <div class="peserta-table-scroll" role="region" aria-label="Tabel pemantauan peserta" aria-describedby="peringatan-estimate-help peringatan-scroll-help" tabindex="0">
                 <table @class(['peserta-table peringatan-table', 'peserta-table-is-empty' => ! count($rows)])>
-                    <caption class="sr-only">Peserta dengan prediksi terbaru Berisiko Tidak Lulus, indikator nilai terkini, dan akses detail akademik.</caption>
+                    <caption class="sr-only">Peserta dengan hasil evaluasi terbaru yang memerlukan tindak lanjut, indikator nilai terkini, dan akses detail akademik.</caption>
                     <thead @class(['sr-only' => ! count($rows)])>
-                        <tr><th scope="col">Peserta</th><th scope="col">Angkatan</th><th scope="col">Indikator nilai terkini</th><th scope="col" class="text-right">Rata-rata</th><th scope="col">Prediksi model terbaru</th><th scope="col" class="text-right">Tindakan</th></tr>
+                        <tr><th scope="col">Peserta</th><th scope="col">Angkatan</th><th scope="col">Indikator nilai terkini</th><th scope="col" class="text-right">Rata-rata</th><th scope="col">Evaluasi terbaru</th><th scope="col" class="text-right">Tindakan</th></tr>
                     </thead>
                     <tbody>
                         @forelse ($rows as $row)
@@ -95,13 +93,13 @@
                                     @endif
                                 </td>
                                 <td class="text-right font-medium tabular-nums"><x-score :value="$row['nilai_akhir_rata']" /></td>
-                                <td class="peringatan-model">
-                                    <x-status :value="$row['status_prediksi']" :compact="true" />
-                                    <p class="mt-1 text-xs leading-5 text-slate-600">Estimasi Tidak Lulus: <span class="font-medium tabular-nums"><x-score :value="$row['probabilitas_gagal']" :percentage="true" /></span></p>
+                                <td class="peringatan-evaluasi">
+                                    <x-status :value="$row['status_evaluasi']" :compact="true" />
+                                    <p class="mt-1 text-xs leading-5 text-slate-600">Jejak: <span class="font-semibold">{{ $row['jejak'] }}</span> · {{ $row['alasan'] }}</p>
                                     @if ($row['nilai_diperbarui'])<p class="peringatan-stale">Nilai telah diperbarui</p>@endif
                                 </td>
                                 <td>
-                                    <a class="peserta-detail" href="{{ route('peserta.show', $row['id']) }}" data-prediction-detail="peringatan-detail-{{ $row['id'] }}" aria-haspopup="dialog" aria-label="Lihat detail pemantauan {{ $row['nama_lengkap'] }}">Lihat detail</a>
+                                    <a class="peserta-detail" href="{{ route('peserta.show', $row['id']) }}" data-detail-dialog="peringatan-detail-{{ $row['id'] }}" aria-haspopup="dialog" aria-label="Lihat detail pemantauan {{ $row['nama_lengkap'] }}">Lihat detail</a>
                                     @include('laporan.berisiko-detail', ['row' => $row, 'features' => $features, 'standards' => $standards])
                                 </td>
                             </tr>
@@ -113,11 +111,11 @@
                                     <a class="btn-secondary" href="{{ $pagination->url(1) }}">Ke halaman pertama</a>
                                 @elseif ($hasFilters)
                                     <h3>Tidak ada peserta yang sesuai filter</h3>
-                                    <p>Coba pencarian lain atau sesuaikan angkatan dan estimasi minimum.</p>
+                                    <p>Coba pencarian lain atau sesuaikan angkatan dan hasil evaluasi.</p>
                                     <a class="btn-secondary" href="{{ route('laporan.berisiko') }}">Reset filter</a>
                                 @else
                                     <h3>Belum ada peserta dalam daftar pemantauan</h3>
-                                    <p>Daftar ini hanya memuat peserta dengan prediksi terbaru Berisiko Tidak Lulus. Indikator akademik peserta lain tetap dapat ditinjau pada halaman Peserta.</p>
+                                    <p>Daftar ini hanya memuat peserta yang evaluasi terbarunya belum Lulus. Jalankan evaluasi di halaman Evaluasi Kelulusan bila belum dilakukan.</p>
                                     <a class="btn-secondary" href="{{ route('peserta.index') }}">Lihat peserta</a>
                                 @endif
                             </td></tr>

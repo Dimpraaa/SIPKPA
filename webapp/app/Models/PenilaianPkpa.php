@@ -6,7 +6,6 @@ use Database\Factories\PenilaianPkpaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PenilaianPkpa extends Model
 {
@@ -24,12 +23,14 @@ class PenilaianPkpa extends Model
         static::saving(function (PenilaianPkpa $penilaian): void {
             $nilai = [];
             foreach (array_keys(self::FEATURE_LABELS) as $fitur) {
-                $penilaian->{$fitur} = round((float) $penilaian->{$fitur}, 2);
-                if ($fitur !== 'persen_kehadiran') {
+                // Isian kosong tetap null (Data Belum Lengkap), berbeda dari nilai nol.
+                $isian = $penilaian->{$fitur};
+                $penilaian->{$fitur} = $isian === null || $isian === '' ? null : round((float) $isian, 2);
+                if ($fitur !== 'persen_kehadiran' && $penilaian->{$fitur} !== null) {
                     $nilai[] = (float) $penilaian->{$fitur};
                 }
             }
-            $penilaian->nilai_akhir_rata = round(array_sum($nilai) / 5, 2);
+            $penilaian->nilai_akhir_rata = count($nilai) === 5 ? round(array_sum($nilai) / 5, 2) : null;
         });
     }
 
@@ -38,7 +39,7 @@ class PenilaianPkpa extends Model
     {
         $rules = [];
         foreach (array_keys(self::FEATURE_LABELS) as $fitur) {
-            $rules[$fitur] = ['required', 'numeric', 'between:0,100'];
+            $rules[$fitur] = ['nullable', 'numeric', 'between:0,100'];
         }
         $rules['status_aktual'] = ['required', 'in:Lulus,Tidak Lulus,Belum Ditentukan'];
 
@@ -72,10 +73,5 @@ class PenilaianPkpa extends Model
     public function peserta(): BelongsTo
     {
         return $this->belongsTo(PesertaPkpa::class, 'peserta_id');
-    }
-
-    public function hasilPrediksi(): HasMany
-    {
-        return $this->hasMany(HasilPrediksi::class, 'penilaian_id');
     }
 }

@@ -3,10 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilPrediksi;
+use App\Models\HasilEvaluasi;
 use App\Models\KurikulumPkpa;
 use App\Models\MateriKurikulum;
-use App\Models\ModelMl;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
@@ -20,6 +19,14 @@ class PeringatanDiniTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    private function evaluasi(PenilaianPkpa $nilai, string $status, mixed $waktu = null, string $kode = 'R4', ?string $keterangan = null): HasilEvaluasi
+    {
+        return HasilEvaluasi::factory()->withJejak($kode)->create([
+            'peserta_id' => $nilai->peserta_id, 'status' => $status, 'waktu_evaluasi' => $waktu ?? now(),
+            'keterangan' => $keterangan ?? 'Kehadiran di bawah batas 80%.',
+        ]);
+    }
+
     public function test_indicators_use_existing_strict_thresholds_and_zero_is_a_real_value(): void
     {
         $this->freezeTime();
@@ -30,21 +37,18 @@ class PeringatanDiniTest extends TestCase
             'nilai_tugas_praktik' => 0, 'nilai_keaktifan' => 80, 'nilai_simulasi_upa' => 90,
             'status_aktual' => 'Lulus',
         ]);
-        $recommendation = 'Pembinaan Hukum Acara (standar minimal 70). <script>alert(1)</script>';
-        $prediction = HasilPrediksi::factory()->for($nilai, 'penilaian')->create([
-            'status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 12.75, 'probabilitas_gagal' => 87.25,
-            'rekomendasi_tindak_lanjut' => $recommendation, 'tanggal_prediksi' => now()->subDay(),
-        ]);
+        $alasan = 'Kehadiran di bawah batas 80%. <script>alert(1)</script>';
+        $this->evaluasi($nilai, 'Belum Lulus', now()->subDay(), 'R4', $alasan);
 
         $response = $this->get(route('laporan.berisiko'));
 
         $response->assertOk()->assertSee('Peringatan Dini')->assertSee('79,99%')->assertSee('0,00')
             ->assertSee('+1 indikator lainnya di detail')->assertSee('Status kelulusan aktual')
-            ->assertSee('Prediksi Random Forest terbaru')->assertSee('Indikator penilaian terkini')
-            ->assertSee('12,75%')->assertSee('87,25%')->assertSee('bukan kepastian kelulusan')
-            ->assertSee('Nilai telah diperbarui. Jalankan ulang prediksi untuk memperbarui rekomendasi.')
-            ->assertSee('Pembinaan Hukum Acara (ambang simulasi model 70). <script>alert(1)</script>')
-            ->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('standar minimal')
+            ->assertSee('Evaluasi Forward Chaining terbaru')->assertSee('Indikator penilaian terkini')
+            ->assertSee('Jejak: <span class="font-semibold">R4</span>', false)
+            ->assertSee('Nilai telah diperbarui setelah evaluasi. Jalankan evaluasi ulang.')
+            ->assertSee($alasan)->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('Random Forest')->assertDontSee('prediksi')
             ->assertSee('ketentuan sertifikat PKPA PERADI')->assertSee('belum diverifikasi');
         foreach (['Kehadiran', 'Kode Etik', 'Hukum Acara', 'Tugas Praktik', 'Keaktifan', 'Simulasi UPA'] as $label) {
             $response->assertSee($label);
@@ -52,8 +56,8 @@ class PeringatanDiniTest extends TestCase
         $row = $response->viewData('rows')[0];
         $this->assertSame(['persen_kehadiran', 'nilai_hukum_acara', 'nilai_tugas_praktik'], $row['indikator']);
         $this->assertSame('Lulus', $row['status_aktual']);
-        $this->assertSame('Berisiko Tidak Lulus', $row['status_prediksi']);
-        $this->assertSame($recommendation, $prediction->fresh()->rekomendasi_tindak_lanjut);
+        $this->assertSame('Belum Lulus', $row['status_evaluasi']);
+        $this->assertSame('R4', $row['jejak']);
     }
 
     public function test_indicators_detail_and_excel_use_kkm_from_each_cohort_curriculum(): void
@@ -71,7 +75,7 @@ class PeringatanDiniTest extends TestCase
         $withCurriculum = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->for($strict, 'angkatan')->state(['nama_lengkap' => 'A Dengan Kurikulum']), 'peserta')->create($nilaiKurikulum);
         $withoutCurriculum = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'B Tanpa Kurikulum']), 'peserta')->create($nilaiKurikulum);
         foreach ([$withCurriculum, $withoutCurriculum] as $nilai) {
-            HasilPrediksi::factory()->for($nilai, 'penilaian')->create(['status_prediksi' => 'Berisiko Tidak Lulus']);
+            $this->evaluasi($nilai, 'Belum Lulus');
         }
 
         $rows = $this->get(route('laporan.berisiko'))->assertOk()->assertSee('KKM: ')->assertSee('Di bawah KKM')->viewData('rows');
@@ -96,14 +100,14 @@ class PeringatanDiniTest extends TestCase
         }
     }
 
-    public function test_model_membership_is_not_replaced_by_current_rule_indicators(): void
+    public function test_membership_follows_latest_evaluation_not_current_indicators(): void
     {
         $this->actingAs(User::factory()->create());
         $high = PenilaianPkpa::factory()->create(array_fill_keys(array_keys(PenilaianPkpa::FEATURE_LABELS), 95));
-        HasilPrediksi::factory()->for($high, 'penilaian')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 15, 'probabilitas_gagal' => 85]);
+        $this->evaluasi($high, 'Data Belum Lengkap', now(), 'R2');
         $low = PenilaianPkpa::factory()->create(array_fill_keys(array_keys(PenilaianPkpa::FEATURE_LABELS), 0));
-        HasilPrediksi::factory()->for($low, 'penilaian')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'tanggal_prediksi' => now()->subDay()]);
-        HasilPrediksi::factory()->for($low, 'penilaian')->create(['status_prediksi' => 'Lulus']);
+        $this->evaluasi($low, 'Belum Lulus', now()->subDay());
+        $this->evaluasi($low, 'Lulus', now(), 'R6');
         PenilaianPkpa::factory()->create(array_fill_keys(array_keys(PenilaianPkpa::FEATURE_LABELS), 0));
 
         $response = $this->get(route('laporan.berisiko'));
@@ -113,55 +117,47 @@ class PeringatanDiniTest extends TestCase
         $this->assertSame([], $response->viewData('rows')[0]['indikator']);
     }
 
-    public function test_priority_sort_uses_latest_prediction_timestamp_and_id_with_stable_name_ties(): void
+    public function test_status_filter_limits_rows_to_one_conclusion(): void
     {
-        $this->freezeTime();
         $this->actingAs(User::factory()->create());
-        $model = ModelMl::factory()->create();
-        $a = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Andi']), 'peserta')->create();
-        $b = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Budi']), 'peserta')->create();
-        $c = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Citra']), 'peserta')->create();
-        HasilPrediksi::factory()->for($a, 'penilaian')->for($model, 'modelMl')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 40, 'probabilitas_gagal' => 60]);
-        HasilPrediksi::factory()->for($a, 'penilaian')->for($model, 'modelMl')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 1, 'probabilitas_gagal' => 99, 'tanggal_prediksi' => now()->subDay()]);
-        HasilPrediksi::factory()->for($b, 'penilaian')->for($model, 'modelMl')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 50, 'probabilitas_gagal' => 50]);
-        HasilPrediksi::factory()->for($b, 'penilaian')->for($model, 'modelMl')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 5, 'probabilitas_gagal' => 95]);
-        HasilPrediksi::factory()->for($c, 'penilaian')->for($model, 'modelMl')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 5, 'probabilitas_gagal' => 95]);
+        $belumLulus = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Andi']), 'peserta')->create();
+        $belumLengkap = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Budi']), 'peserta')->create();
+        $ditunda = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Citra']), 'peserta')->create();
+        $this->evaluasi($belumLulus, 'Belum Lulus');
+        $this->evaluasi($belumLengkap, 'Data Belum Lengkap', now(), 'R2');
+        $this->evaluasi($ditunda, 'Evaluasi Ditunda', now(), 'R1');
 
-        $response = $this->get(route('laporan.berisiko', ['urutan' => 'estimasi_tertinggi']));
+        $this->assertSame([$belumLulus->peserta_id, $belumLengkap->peserta_id, $ditunda->peserta_id], array_column($this->get(route('laporan.berisiko'))->viewData('rows'), 'id'));
+        $response = $this->get(route('laporan.berisiko', ['status' => 'Data Belum Lengkap']));
 
         $response->assertOk();
-        $this->assertSame([$b->peserta_id, $c->peserta_id, $a->peserta_id], array_column($response->viewData('rows'), 'id'));
-        $this->assertSame([95.0, 95.0, 60.0], array_column($response->viewData('rows'), 'probabilitas_gagal'));
+        $this->assertSame([$belumLengkap->peserta_id], array_column($response->viewData('rows'), 'id'));
+        $this->assertSame(['R2'], array_column($response->viewData('rows'), 'jejak'));
     }
 
-    public function test_combined_filters_and_sort_survive_pagination_and_excel_exports_all_matches(): void
+    public function test_combined_filters_survive_pagination_and_excel_exports_all_matches(): void
     {
         $user = User::factory()->create(['role' => 'manajemen']);
         $this->actingAs($user);
         $angkatan = AngkatanPkpa::factory()->create();
-        $model = ModelMl::factory()->for($user, 'pembuat')->create();
         for ($i = 1; $i <= 21; $i++) {
             $peserta = PesertaPkpa::factory()->for($angkatan, 'angkatan')->create(['nama_lengkap' => sprintf('Peserta Uji %02d', $i)]);
-            $nilai = PenilaianPkpa::factory()->for($peserta, 'peserta')->create();
-            HasilPrediksi::factory()->for($nilai, 'penilaian')->for($model, 'modelMl')->for($user, 'prediktor')->create([
-                'status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 20 - $i / 2, 'probabilitas_gagal' => 80 + $i / 2,
-            ]);
+            $this->evaluasi(PenilaianPkpa::factory()->for($peserta, 'peserta')->create(), 'Belum Lulus');
         }
         $outside = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'Peserta Uji di Luar Angkatan']), 'peserta')->create();
-        HasilPrediksi::factory()->for($outside, 'penilaian')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 1, 'probabilitas_gagal' => 99]);
-        $low = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->for($angkatan, 'angkatan')->state(['nama_lengkap' => 'Peserta Uji Estimasi Rendah']), 'peserta')->create();
-        HasilPrediksi::factory()->for($low, 'penilaian')->create(['status_prediksi' => 'Berisiko Tidak Lulus', 'probabilitas_lulus' => 30, 'probabilitas_gagal' => 70]);
-        $filters = ['q' => 'Peserta Uji', 'angkatan_id' => $angkatan->id, 'min_gagal' => 80, 'urutan' => 'estimasi_tertinggi'];
+        $this->evaluasi($outside, 'Belum Lulus');
+        $other = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->for($angkatan, 'angkatan')->state(['nama_lengkap' => 'Peserta Uji Data Kosong']), 'peserta')->create();
+        $this->evaluasi($other, 'Data Belum Lengkap', now(), 'R2');
+        $filters = ['q' => 'Peserta Uji', 'angkatan_id' => $angkatan->id, 'status' => 'Belum Lulus'];
 
         $response = $this->get(route('laporan.berisiko', [...$filters, 'page' => 2]));
 
-        $response->assertOk()->assertSee('21')->assertSee('Peserta Uji 01')->assertDontSee('Peserta Uji di Luar Angkatan')->assertDontSee('Peserta Uji Estimasi Rendah')
+        $response->assertOk()->assertSee('21')->assertSee('Peserta Uji 21')->assertDontSee('Peserta Uji di Luar Angkatan')->assertDontSee('Peserta Uji Data Kosong')
             ->assertSee(route('laporan.berisiko.export', ['format' => 'excel']));
         $this->assertSame(21, $response->viewData('total'));
-        $this->assertSame(['Peserta Uji 01'], array_column($response->viewData('rows'), 'nama_lengkap'));
+        $this->assertSame(['Peserta Uji 21'], array_column($response->viewData('rows'), 'nama_lengkap'));
         parse_str(parse_url($response->viewData('pagination')->url(1), PHP_URL_QUERY), $query);
-        $this->assertSame('estimasi_tertinggi', $query['urutan']);
-        $this->assertSame('80', $query['min_gagal']);
+        $this->assertSame('Belum Lulus', $query['status']);
         $this->assertSame('Peserta Uji', $query['q']);
         $this->assertSame((string) $angkatan->id, $query['angkatan_id']);
         $export = $this->get(route('laporan.berisiko.export', ['format' => 'excel', ...$filters, 'page' => 2]));
@@ -170,8 +166,8 @@ class PeringatanDiniTest extends TestCase
         $book = IOFactory::load($file->getRealPath());
         try {
             $this->assertSame(22, $book->getActiveSheet()->getHighestDataRow());
-            $this->assertSame('Peserta Uji 21', $book->getActiveSheet()->getCell('C2')->getValue());
-            $this->assertSame('Peserta Uji 01', $book->getActiveSheet()->getCell('C22')->getValue());
+            $this->assertSame('Peserta Uji 01', $book->getActiveSheet()->getCell('C2')->getValue());
+            $this->assertSame('Peserta Uji 21', $book->getActiveSheet()->getCell('C22')->getValue());
         } finally {
             $book->disconnectWorksheets();
         }
@@ -184,7 +180,7 @@ class PeringatanDiniTest extends TestCase
         $response = $this->get(route('laporan.berisiko'));
 
         $response->assertOk()->assertSee('Belum ada peserta dalam daftar pemantauan')
-            ->assertSee('Daftar ini hanya memuat peserta dengan prediksi terbaru Berisiko Tidak Lulus.')
+            ->assertSee('Daftar ini hanya memuat peserta yang evaluasi terbarunya belum Lulus.')
             ->assertSee(route('peserta.index'))->assertDontSee('Semua peserta aman');
     }
 
@@ -197,18 +193,18 @@ class PeringatanDiniTest extends TestCase
         $response->assertOk()->assertSee('Tidak ada peserta yang sesuai filter')->assertSee('Reset filter');
     }
 
-    public function test_out_of_range_page_offers_first_page_with_filter_and_sort(): void
+    public function test_out_of_range_page_offers_first_page_with_filter(): void
     {
         $this->actingAs(User::factory()->create());
-        $result = HasilPrediksi::factory()->create(['status_prediksi' => 'Berisiko Tidak Lulus']);
+        $result = HasilEvaluasi::factory()->withJejak('R4')->create(['status' => 'Belum Lulus']);
 
-        $response = $this->get(route('laporan.berisiko', ['q' => $result->peserta->nomor_peserta, 'urutan' => 'estimasi_tertinggi', 'page' => 99]));
+        $response = $this->get(route('laporan.berisiko', ['q' => $result->peserta->nomor_peserta, 'status' => 'Belum Lulus', 'page' => 99]));
 
         $response->assertOk()->assertSee('Halaman ini tidak memiliki peserta')->assertSee($response->viewData('pagination')->url(1));
     }
 
     /** @return array<string, array{string, array<string, string>}> */
-    public static function sortEndpoints(): array
+    public static function statusEndpoints(): array
     {
         return [
             'halaman' => ['laporan.berisiko', []],
@@ -217,13 +213,13 @@ class PeringatanDiniTest extends TestCase
         ];
     }
 
-    #[DataProvider('sortEndpoints')]
-    public function test_invalid_sort_is_rejected_by_page_and_exports(string $route, array $parameters): void
+    #[DataProvider('statusEndpoints')]
+    public function test_invalid_status_is_rejected_by_page_and_exports(string $route, array $parameters): void
     {
         $this->actingAs(User::factory()->create());
 
-        $response = $this->getJson(route($route, [...$parameters, 'urutan' => 'skor_baru']));
+        $response = $this->getJson(route($route, [...$parameters, 'status' => 'Lulus']));
 
-        $response->assertUnprocessable()->assertJsonValidationErrors('urutan');
+        $response->assertUnprocessable()->assertJsonValidationErrors('status');
     }
 }

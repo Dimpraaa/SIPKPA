@@ -57,12 +57,6 @@
             <label for="q" class="label">Nama atau nomor peserta</label>
             <input class="input" id="q" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="100" placeholder="Cari peserta">
         </div>
-        @if ($risiko)
-            <div>
-                <label class="label" for="min_gagal">Ambang Risiko Minimum (%)</label>
-                <input class="input w-56" id="min_gagal" name="min_gagal" type="number" min="0" max="100" step="0.01" value="{{ $filters['min_gagal'] ?? '' }}">
-            </div>
-        @endif
         <button class="btn" type="submit">Terapkan filter</button>
         <a class="btn-secondary" href="{{ route($risiko ? 'laporan.berisiko' : 'laporan.rekap') }}">Reset</a>
     </form>
@@ -81,18 +75,19 @@
                 'no' => 64,
                 'nomor_peserta' => 208,
                 'nama_lengkap' => 280,
-                'angkatan', 'status_aktual' => 184,
-                'status_prediksi' => 240,
-                'probabilitas_lulus', 'probabilitas_gagal', 'tanggal_prediksi' => 216,
-                'model' => 224,
-                'rekomendasi' => 384,
+                'angkatan', 'status_aktual', 'versi_aturan' => 184,
+                'status_evaluasi' => 220,
+                'jejak' => 140,
+                'kesesuaian' => 200,
+                'waktu_evaluasi' => 184,
+                'alasan' => 384,
                 default => 176,
             }, array_keys($columns));
         @endphp
     @endif
 
     <div data-pagination-region="laporan-peserta" class="panel overflow-hidden">
-        <div class="table-heading"><div><p class="eyebrow">Rekap peserta</p><h2 class="section-title mt-1">{{ $selected?->nama_angkatan ?? 'Belum ada angkatan' }}</h2><p>Nilai terkini, status aktual, dan prediksi terbaru ditampilkan terpisah.</p></div><span class="text-xs text-slate-600">{{ $total }} peserta sesuai filter</span></div>
+        <div class="table-heading"><div><p class="eyebrow">Rekap peserta</p><h2 class="section-title mt-1">{{ $selected?->nama_angkatan ?? 'Belum ada angkatan' }}</h2><p>Nilai terkini, status aktual (keputusan staf), dan hasil evaluasi Forward Chaining terbaru ditampilkan terpisah.</p></div><span class="text-xs text-slate-600">{{ $total }} peserta sesuai filter</span></div>
         <div @class(['overflow-x-auto' => $risiko, 'recap-table-scroll' => ! $risiko]) role="region" aria-label="Tabel laporan peserta" tabindex="0">
             <table @class(['w-full' => $risiko, 'table-fixed' => ! $risiko]) @if (! $risiko) style="width: {{ array_sum($columnWidths) }}px" @endif>
                 @if (! $risiko)
@@ -103,7 +98,7 @@
                 <thead class="bg-slate-50">
                     <tr>
                         @foreach ($columns as $key => $label)
-                            <th scope="col" @class(['text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata', 'probabilitas_lulus', 'probabilitas_gagal'])])>{{ $label }}</th>
+                            <th scope="col" @class(['text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata'])])>{{ $label }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -113,22 +108,23 @@
                             @foreach ($columns as $key => $label)
                                 <td @class([
                                     'text-sm',
-                                    'w-80 min-w-80 whitespace-normal leading-relaxed' => $key === 'rekomendasi',
-                                    'whitespace-nowrap' => $key !== 'rekomendasi',
-                                    'overflow-hidden text-ellipsis' => ! $risiko && in_array($key, ['nomor_peserta', 'nama_lengkap', 'angkatan', 'model']),
-                                    'text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata', 'probabilitas_lulus', 'probabilitas_gagal']),
+                                    'w-80 min-w-80 whitespace-normal leading-relaxed' => $key === 'alasan',
+                                    'whitespace-nowrap' => $key !== 'alasan',
+                                    'font-semibold' => $key === 'jejak',
+                                    'overflow-hidden text-ellipsis' => ! $risiko && in_array($key, ['nomor_peserta', 'nama_lengkap', 'angkatan', 'versi_aturan']),
+                                    'text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata']),
                                 ])>
                                     @if ($key === 'nama_lengkap')
                                         <a class="link" href="{{ route('peserta.show', $row['id']) }}">{{ $row[$key] }}</a>
-                                    @elseif (in_array($key, ['status_aktual', 'status_prediksi']))
+                                    @elseif (in_array($key, ['status_aktual', 'status_evaluasi']))
                                         <x-status :value="$row[$key]" />
-                                    @elseif (isset($standards[$key]) || in_array($key, ['nilai_akhir_rata', 'probabilitas_lulus', 'probabilitas_gagal']))
-                                        <x-score :value="$row[$key]" :minimum="$row['standards'][$key] ?? null" :percentage="in_array($key, ['persen_kehadiran', 'probabilitas_lulus', 'probabilitas_gagal'])" />
+                                    @elseif (isset($standards[$key]) || $key === 'nilai_akhir_rata')
+                                        <x-score :value="$row[$key]" :minimum="$row['standards'][$key] ?? null" :percentage="$key === 'persen_kehadiran'" />
                                     @else
                                         {{ $row[$key] ?? '—' }}
                                     @endif
-                                    @if ($key === 'rekomendasi' && $row['nilai_diperbarui'])
-                                        <p class="mt-2 text-xs font-medium text-amber-700">Nilai telah diperbarui. Jalankan ulang prediksi untuk memperbarui rekomendasi.</p>
+                                    @if ($key === 'alasan' && $row['nilai_diperbarui'])
+                                        <p class="mt-2 text-xs font-medium text-amber-700">Nilai telah diperbarui setelah evaluasi. Jalankan evaluasi ulang.</p>
                                     @endif
                                 </td>
                             @endforeach
@@ -141,6 +137,6 @@
         </div>
         <div class="table-footer">{{ $pagination->onEachSide(1)->links() }}</div>
     </div>
-    <p class="mt-5 text-xs leading-relaxed text-slate-500">Unduhan mencakup seluruh peserta sesuai filter. Laporan menggunakan nilai terkini dan prediksi terakhir setiap peserta.</p>
-    <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Estimasi model bukan jaminan kelulusan.</p>
+    <p class="mt-5 text-xs leading-relaxed text-slate-500">Unduhan mencakup seluruh peserta sesuai filter. Laporan menggunakan nilai terkini dan evaluasi terakhir setiap peserta. Kesesuaian membandingkan hasil evaluasi (Lulus/Belum Lulus) dengan status aktual yang ditetapkan staf.</p>
+    <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
 </x-layout>

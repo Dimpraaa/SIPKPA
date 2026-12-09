@@ -25,19 +25,37 @@ class AcademicReportService
     public static function standards(?KurikulumPkpa $kurikulum = null): array
     {
         $standards = ['persen_kehadiran' => self::KEHADIRAN_MINIMUM, ...array_fill_keys(array_keys(MateriKurikulum::KOMPONEN_NILAI), MateriKurikulum::KKM_DEFAULT)];
+        foreach (self::kkmKurikulum($kurikulum) as $komponen => $kkm) {
+            if ($kkm !== null) {
+                $standards[$komponen] = $kkm;
+            }
+        }
+
+        return $standards;
+    }
+
+    /**
+     * KKM komponen yang benar-benar tercatat pada kurikulum angkatan (null bila belum ada materi terpetakan).
+     * Dipakai sebagai fakta KKM pada evaluasi Forward Chaining, tanpa nilai default.
+     *
+     * @return array<string, int|float|null>
+     */
+    public static function kkmKurikulum(?KurikulumPkpa $kurikulum): array
+    {
+        $kkmKomponen = array_fill_keys(array_keys(MateriKurikulum::KOMPONEN_NILAI), null);
         if ($kurikulum === null) {
-            return $standards;
+            return $kkmKomponen;
         }
         foreach ($kurikulum->materi->whereNotNull('komponen_nilai')->groupBy('komponen_nilai') as $komponen => $materi) {
-            if (! array_key_exists($komponen, $standards)) {
+            if (! array_key_exists($komponen, $kkmKomponen)) {
                 continue;
             }
             $sesi = $materi->sum('jumlah_sesi');
             $kkm = $sesi > 0 ? $materi->sum(fn (MateriKurikulum $item): int => $item->kkm * $item->jumlah_sesi) / $sesi : $materi->avg('kkm');
-            $standards[$komponen] = fmod($kkm, 1.0) === 0.0 ? (int) $kkm : round($kkm, 2);
+            $kkmKomponen[$komponen] = fmod($kkm, 1.0) === 0.0 ? (int) $kkm : round($kkm, 2);
         }
 
-        return $standards;
+        return $kkmKomponen;
     }
 
     /** @return array<string, int|float> */
@@ -46,19 +64,24 @@ class AcademicReportService
         return self::standards($peserta->angkatan?->kurikulum);
     }
 
+    /** Kesimpulan evaluasi yang perlu ditindaklanjuti staf pada laporan Peringatan Dini. */
+    public const STATUS_PERHATIAN = [
+        ForwardChainingEngine::STATUS_BELUM_LULUS, ForwardChainingEngine::STATUS_DATA_BELUM_LENGKAP,
+        ForwardChainingEngine::STATUS_DITUNDA, ForwardChainingEngine::STATUS_DITOLAK,
+    ];
+
     /** @param array<string, mixed> $filters
      * @return Builder<PesertaPkpa>
      */
     public function participants(array $filters, bool $risiko): Builder
     {
-        return PesertaPkpa::with(['angkatan.kurikulum.materi', 'penilaian', 'prediksiTerbaru.modelMl'])
+        return PesertaPkpa::with(['angkatan.kurikulum.materi', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi'])
             ->when($filters['angkatan_id'] ?? null, fn (Builder $query, int $id): Builder => $query->where('angkatan_id', $id))
             ->when($filters['q'] ?? null, fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search): void {
                 $query->where('nama_lengkap', 'like', '%'.$search.'%')->orWhere('nomor_peserta', 'like', '%'.$search.'%');
             }))
-            ->when($risiko, fn (Builder $query): Builder => $query->whereHas('prediksiTerbaru', function (Builder $query) use ($filters): void {
-                $query->where('status_prediksi', 'Berisiko Tidak Lulus')
-                    ->where('probabilitas_gagal', '>=', $filters['min_gagal'] ?? 0);
+            ->when($risiko, fn (Builder $query): Builder => $query->whereHas('evaluasiTerbaru', function (Builder $query) use ($filters): void {
+                $query->whereIn('status', isset($filters['status']) ? [$filters['status']] : self::STATUS_PERHATIAN);
             }))
             ->orderBy('nama_lengkap')->orderBy('id');
     }
@@ -68,10 +91,25 @@ class AcademicReportService
     {
         $columns = ['no' => 'No.', 'nomor_peserta' => 'Nomor Peserta', 'nama_lengkap' => 'Nama Lengkap', 'angkatan' => 'Angkatan', ...PenilaianPkpa::FEATURE_LABELS];
         if (! $risiko) {
-            $columns += ['nilai_akhir_rata' => 'Rata-rata', 'status_aktual' => 'Status Aktual', 'status_prediksi' => 'Prediksi Terbaru', 'probabilitas_lulus' => 'Peluang Lulus (%)'];
+            $columns += ['nilai_akhir_rata' => 'Rata-rata', 'status_aktual' => 'Status Aktual'];
+        }
+        $columns += ['status_evaluasi' => 'Hasil Evaluasi', 'jejak' => 'Jejak Aturan'];
+        if (! $risiko) {
+            $columns += ['kesesuaian' => 'Kesesuaian dgn Status Aktual'];
         }
 
-        return $columns + ['probabilitas_gagal' => 'Peluang Gagal (%)', 'model' => 'Model', 'tanggal_prediksi' => 'Waktu Prediksi', 'rekomendasi' => 'Rekomendasi Tindak Lanjut'];
+        return $columns + ['versi_aturan' => 'Versi Aturan', 'waktu_evaluasi' => 'Waktu Evaluasi', 'alasan' => 'Alasan'];
+    }
+
+    /** Membandingkan kesimpulan sistem dengan keputusan staf (3.7): Lulus ↔ Lulus, Belum Lulus ↔ Tidak Lulus. */
+    public static function kesesuaian(?string $statusEvaluasi, ?string $statusAktual): ?string
+    {
+        $padanan = [ForwardChainingEngine::STATUS_LULUS => 'Lulus', ForwardChainingEngine::STATUS_BELUM_LULUS => 'Tidak Lulus'];
+        if (! isset($padanan[$statusEvaluasi]) || ! in_array($statusAktual, ['Lulus', 'Tidak Lulus'], true)) {
+            return null;
+        }
+
+        return $padanan[$statusEvaluasi] === $statusAktual ? 'Sesuai' : 'Berbeda';
     }
 
     /** @param Collection<int, PesertaPkpa> $participants
@@ -86,25 +124,26 @@ class AcademicReportService
             $nilai = $peserta->penilaian;
             $kurikulumId = $peserta->angkatan->kurikulum_id ?? 0;
             $standards[$kurikulumId] ??= self::standardsFor($peserta);
-            $prediksi = $peserta->prediksiTerbaru;
+            $evaluasi = $peserta->evaluasiTerbaru;
             $row = [
                 'id' => $peserta->id, 'no' => $offset + $index + 1, 'nomor_peserta' => $peserta->nomor_peserta,
                 'nama_lengkap' => $peserta->nama_lengkap, 'angkatan' => $peserta->angkatan->nama_angkatan,
             ];
             foreach (array_keys(PenilaianPkpa::FEATURE_LABELS) as $feature) {
-                $row[$feature] = $nilai !== null ? (float) $nilai->{$feature} : null;
+                $row[$feature] = $nilai?->{$feature} !== null ? (float) $nilai->{$feature} : null;
             }
+            $statusAktual = $nilai?->status_aktual ?? 'Belum dinilai';
 
             return [...$row,
-                'nilai_akhir_rata' => $nilai !== null ? (float) $nilai->nilai_akhir_rata : null,
-                'status_aktual' => $nilai?->status_aktual ?? 'Belum dinilai',
-                'status_prediksi' => $prediksi?->status_prediksi ?? 'Belum diprediksi',
-                'probabilitas_lulus' => $prediksi !== null ? (float) $prediksi->probabilitas_lulus : null,
-                'probabilitas_gagal' => $prediksi !== null ? (float) $prediksi->probabilitas_gagal : null,
-                'model' => $prediksi?->modelMl->nama_versi,
-                'tanggal_prediksi' => $prediksi?->tanggal_prediksi->format('d/m/Y H:i'),
-                'rekomendasi' => $prediksi?->rekomendasi_tindak_lanjut,
-                'nilai_diperbarui' => $nilai && $prediksi && $nilai->updated_at->greaterThan($prediksi->tanggal_prediksi),
+                'nilai_akhir_rata' => $nilai?->nilai_akhir_rata !== null ? (float) $nilai->nilai_akhir_rata : null,
+                'status_aktual' => $statusAktual,
+                'status_evaluasi' => $evaluasi?->status ?? 'Belum dievaluasi',
+                'jejak' => $evaluasi?->ringkasanJejak(),
+                'kesesuaian' => self::kesesuaian($evaluasi?->status, $statusAktual),
+                'versi_aturan' => $evaluasi?->versi?->kode_versi,
+                'waktu_evaluasi' => $evaluasi?->waktu_evaluasi->format('d/m/Y H:i'),
+                'alasan' => $evaluasi?->keterangan,
+                'nilai_diperbarui' => $nilai && $evaluasi && $nilai->updated_at->greaterThan($evaluasi->waktu_evaluasi),
                 'standards' => $standards[$kurikulumId],
             ];
         })->all();
@@ -119,7 +158,7 @@ class AcademicReportService
 
         return [
             'labels' => array_values(PenilaianPkpa::FEATURE_LABELS),
-            'values' => array_map(fn (string $feature): float => (float) $peserta->penilaian->{$feature}, array_keys(PenilaianPkpa::FEATURE_LABELS)),
+            'values' => array_map(fn (string $feature): ?float => $peserta->penilaian->{$feature} !== null ? (float) $peserta->penilaian->{$feature} : null, array_keys(PenilaianPkpa::FEATURE_LABELS)),
             'standards' => array_values(self::standardsFor($peserta)),
         ];
     }

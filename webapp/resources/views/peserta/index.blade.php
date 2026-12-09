@@ -61,7 +61,7 @@
                 <span data-pagination-controls><a data-pagination-retry class="peserta-reset" href="{{ request()->fullUrl() }}">Coba lagi</a></span>
             </div>
             <div class="peserta-table-context">
-                <p id="peserta-status-help">Status aktual adalah keputusan akademik, bukan hasil prediksi.</p>
+                <p id="peserta-status-help">Status aktual adalah keputusan resmi staf, terpisah dari hasil evaluasi Forward Chaining.</p>
                 <p>Nama A–Z <span aria-hidden="true">·</span> 20 per halaman</p>
             </div>
             <p id="peserta-scroll-help" @class(['peserta-scroll-help', 'sr-only' => $peserta->isEmpty()])>Geser tabel ke samping untuk melihat seluruh kolom dan tindakan.</p>

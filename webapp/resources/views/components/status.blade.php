@@ -2,8 +2,8 @@
 
 <span @class([
     'status-badge',
-    'status-success' => in_array($value, ['Lulus', 'berjalan', 'Aktif']),
-    'status-danger' => $value === 'Tidak Lulus',
-    'status-warning' => $value === 'Berisiko Tidak Lulus',
-    'status-neutral' => ! in_array($value, ['Lulus', 'berjalan', 'Aktif', 'Tidak Lulus', 'Berisiko Tidak Lulus']),
-])>{{ $value === 'berjalan' ? 'Berjalan' : ($value === 'selesai' ? 'Selesai' : $value) }}</span>
+    'status-success' => in_array($value, ['Lulus', 'berjalan', 'Aktif', 'aktif']),
+    'status-danger' => in_array($value, ['Tidak Lulus', 'Masukan Ditolak']),
+    'status-warning' => in_array($value, ['Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'draf']),
+    'status-neutral' => ! in_array($value, ['Lulus', 'berjalan', 'Aktif', 'aktif', 'Tidak Lulus', 'Masukan Ditolak', 'Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'draf']),
+])>{{ match ($value) { 'berjalan' => 'Berjalan', 'selesai' => 'Selesai', 'aktif' => 'Aktif', 'draf' => 'Draf', 'arsip' => 'Arsip', default => $value } }}</span>

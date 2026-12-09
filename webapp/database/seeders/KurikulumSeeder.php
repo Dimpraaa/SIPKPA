@@ -44,7 +44,9 @@ class KurikulumSeeder extends Seeder
             foreach ($materi as $index => [$kelompok, $nama, $sesi]) {
                 $kurikulum->materi()->create([
                     'kelompok' => $kelompok, 'nama_materi' => $nama,
-                    'jumlah_sesi' => $sesi, 'kkm' => MateriKurikulum::KKM_DEFAULT, 'urutan' => $index + 1,
+                    'jumlah_sesi' => $sesi,
+                    // Skenario S01 (Tabel 3.3) memakai KKM kode etik 75; materi lain memakai KKM default.
+                    'kkm' => $nama === 'Kode Etik Advokat' ? 75 : MateriKurikulum::KKM_DEFAULT, 'urutan' => $index + 1,
                     'komponen_nilai' => match (true) {
                         $nama === 'Kode Etik Advokat' => 'nilai_kode_etik',
                         $kelompok === 'litigasi' => 'nilai_hukum_acara',

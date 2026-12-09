@@ -3,9 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilPrediksi;
+use App\Models\HasilEvaluasi;
 use App\Models\PenilaianPkpa;
 use App\Models\User;
+use App\Models\VersiAturan;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class ProjectInitializationTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_seeder_creates_accounts_and_complete_cohorts_with_eight_percent_historical_noise(): void
+    public function test_seeder_creates_accounts_cohorts_and_default_rules_with_eight_simulated_staff_differences(): void
     {
         $this->freezeTime();
 
@@ -24,8 +25,11 @@ class ProjectInitializationTest extends TestCase
         $this->assertDatabaseCount('angkatan_pkpa', 3);
         $this->assertDatabaseCount('peserta_pkpa', 250);
         $this->assertDatabaseCount('penilaian_pkpa', 250);
-        $this->assertDatabaseCount('model_ml', 0);
-        $this->assertDatabaseCount('hasil_prediksi', 0);
+        $this->assertDatabaseCount('versi_aturan', 3);
+        $this->assertDatabaseCount('aturan_evaluasi', 18);
+        $this->assertDatabaseCount('hasil_evaluasi', 0);
+        $this->assertSame(3, AngkatanPkpa::whereNotNull('kurikulum_id')->count());
+        $this->assertSame(['aktif'], VersiAturan::distinct()->pluck('status')->all());
 
         $admin = User::where('email', 'admin@propindo.id')->firstOrFail();
         $manajemen = User::where('email', 'manajemen@propindo.id')->firstOrFail();
@@ -41,7 +45,7 @@ class ProjectInitializationTest extends TestCase
             $this->assertCount(100, $penilaian);
             $this->assertSame(0, $penilaian->where('status_aktual', 'Belum Ditentukan')->count());
 
-            $memenuhiKriteria = $penilaian->filter(fn (PenilaianPkpa $nilai): bool => $nilai->persen_kehadiran >= 80 && $nilai->nilai_hukum_acara >= 70 && $nilai->nilai_tugas_praktik >= 70
+            $memenuhiKriteria = $penilaian->filter(fn (PenilaianPkpa $nilai): bool => $nilai->persen_kehadiran >= 80 && $nilai->nilai_kode_etik >= 75
             );
             $diBawahKriteria = $penilaian->diff($memenuhiKriteria);
             $noise = $memenuhiKriteria->where('status_aktual', 'Tidak Lulus')->count()
@@ -81,25 +85,19 @@ class ProjectInitializationTest extends TestCase
         $this->assertDatabaseCount('peserta_pkpa', 250);
     }
 
-    public function test_prediction_history_resolves_all_relationships_and_evaluation_json(): void
+    public function test_evaluation_history_resolves_relationships_snapshot_and_trace(): void
     {
         $this->travelTo(now()->startOfSecond());
 
-        $prediksi = HasilPrediksi::factory()->create()->fresh();
+        $hasil = HasilEvaluasi::factory()->withJejak('R2', ['R2', 'R4'])->create(['status' => 'Data Belum Lengkap'])->fresh();
 
-        $this->assertTrue($prediksi->peserta->penilaian->is($prediksi->penilaian));
-        $this->assertTrue($prediksi->penilaian->peserta->is($prediksi->peserta));
-        $this->assertTrue($prediksi->peserta->angkatan->peserta->contains($prediksi->peserta));
-        $this->assertTrue($prediksi->peserta->hasilPrediksi->contains($prediksi));
-        $this->assertTrue($prediksi->penilaian->hasilPrediksi->contains($prediksi));
-        $this->assertTrue($prediksi->modelMl->hasilPrediksi->contains($prediksi));
-        $this->assertTrue($prediksi->prediktor->hasilPrediksi->contains($prediksi));
-        $this->assertTrue($prediksi->modelMl->pembuat->modelMl->contains($prediksi->modelMl));
-        $this->assertSame(['TP' => 18, 'TN' => 18, 'FP' => 2, 'FN' => 2], $prediksi->modelMl->confusion_matrix_json);
-        $this->assertSame(0.25, $prediksi->modelMl->feature_importance_json['persen_kehadiran']);
-        $this->assertFalse($prediksi->modelMl->is_active);
-        $this->assertNull($prediksi->modelMl->max_depth);
-        $this->assertSame('85.00', $prediksi->probabilitas_lulus);
-        $this->assertTrue($prediksi->tanggal_prediksi->equalTo(now()));
+        $this->assertTrue($hasil->peserta->hasilEvaluasi->contains($hasil));
+        $this->assertTrue($hasil->peserta->evaluasiTerbaru->is($hasil));
+        $this->assertTrue($hasil->petugas->hasilEvaluasi->contains($hasil));
+        $this->assertSame(['R2', 'R4'], $hasil->jejak->sole()->aturan_terpenuhi);
+        $this->assertSame(['status' => 'Data Belum Lengkap'], $hasil->jejak->sole()->fakta_baru);
+        $this->assertSame('R2', $hasil->ringkasanJejak());
+        $this->assertSame(['fakta_awal' => []], $hasil->snapshot_fakta);
+        $this->assertTrue($hasil->waktu_evaluasi->equalTo(now()));
     }
 }

@@ -75,13 +75,13 @@ export function dashboardChartConfigs(data) {
             },
         },
     };
-    if (data.prediksi) {
-        configs.prediksi = {
+    if (data.evaluasi) {
+        configs.evaluasi = {
             type: 'doughnut',
             plugins: [donutTotal],
             data: {
-                labels: data.prediksi.labels,
-                datasets: [{ data: data.prediksi.values, backgroundColor: [chartColors.brand, chartColors.warning], borderWidth: 3, borderColor: '#ffffff', hoverOffset: 0 }],
+                labels: data.evaluasi.labels,
+                datasets: [{ data: data.evaluasi.values, backgroundColor: [chartColors.brand, chartColors.danger, chartColors.warning, chartColors.neutral, chartColors.light], borderWidth: 3, borderColor: '#ffffff', hoverOffset: 0 }],
             },
             options: {
                 ...options,
@@ -114,7 +114,7 @@ export function renderDashboardCharts(root = document, chartLibrary = Chart) {
     try {
         configs = dashboardChartConfigs(JSON.parse(dataElement.textContent));
     } catch {
-        for (const name of ['akademik', 'aktual', 'prediksi']) showChartError(root, name, root.querySelector(`#${name}-chart`));
+        for (const name of ['akademik', 'aktual', 'evaluasi']) showChartError(root, name, root.querySelector(`#${name}-chart`));
         return [];
     }
 

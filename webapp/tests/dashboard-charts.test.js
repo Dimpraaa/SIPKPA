@@ -76,36 +76,36 @@ test('dashboard rendering skips absent canvases and non-dashboard pages safely',
     assert.equal(Object.keys(Chart.instances).length, 0);
 });
 
-test('prediction composition counts only predicted participants and preserves a zero-count class', () => {
+test('evaluation composition counts only evaluated participants and preserves zero-count conclusions', () => {
     const target = canvasContext();
     const root = {
         querySelector(selector) {
-            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, prediksi: { labels: ['Lulus', 'Berisiko Tidak Lulus'], values: [3, 0] } }) };
-            return selector === '#prediksi-chart' ? target.canvas : null;
+            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, evaluasi: { labels: ['Lulus', 'Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'Masukan Ditolak'], values: [3, 0, 0, 0, 0] } }) };
+            return selector === '#evaluasi-chart' ? target.canvas : null;
         },
     };
 
     const charts = renderDashboardCharts(root);
     try {
         assert.equal(charts.length, 1);
-        const [prediction] = charts;
-        assert.equal(prediction.getDatasetMeta(0).type, 'doughnut');
-        assert.deepEqual(prediction.data.datasets[0].data, [3, 0]);
-        assert.equal(prediction.getDatasetMeta(0).data[1].circumference, 0);
+        const [evaluation] = charts;
+        assert.equal(evaluation.getDatasetMeta(0).type, 'doughnut');
+        assert.deepEqual(evaluation.data.datasets[0].data, [3, 0, 0, 0, 0]);
+        assert.equal(evaluation.getDatasetMeta(0).data[1].circumference, 0);
         assert.ok(target.labels.includes('3'));
-        assert.ok(target.labels.includes('terprediksi'));
-        assert.equal(prediction.options.animation, false);
+        assert.ok(target.labels.includes('dievaluasi'));
+        assert.equal(evaluation.options.animation, false);
     } finally {
         charts.forEach((chart) => chart.destroy());
     }
 });
 
-test('prediction tooltip shows category, count and share of predicted participants within a compact donut', () => {
+test('evaluation tooltip shows conclusion, count and share of evaluated participants within a compact donut', () => {
     const target = canvasContext(208, 208);
     const root = {
         querySelector(selector) {
-            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, prediksi: { labels: ['Lulus', 'Berisiko Tidak Lulus'], values: [2, 1] } }) };
-            return selector === '#prediksi-chart' ? target.canvas : null;
+            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, evaluasi: { labels: ['Lulus', 'Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'Masukan Ditolak'], values: [2, 1, 0, 0, 0] } }) };
+            return selector === '#evaluasi-chart' ? target.canvas : null;
         },
     };
 
@@ -115,7 +115,7 @@ test('prediction tooltip shows category, count and share of predicted participan
         chart.tooltip.setActiveElements([{ datasetIndex: 0, index: 1 }], position);
         chart.update();
 
-        assert.deepEqual(chart.tooltip.title, ['Berisiko Tidak Lulus']);
+        assert.deepEqual(chart.tooltip.title, ['Belum Lulus']);
         assert.deepEqual(chart.tooltip.body[0].lines, ['1 peserta (33,3%)']);
         assert.ok(target.labels.includes('3'));
         assert.ok(chart.tooltip.width <= target.canvas.width);

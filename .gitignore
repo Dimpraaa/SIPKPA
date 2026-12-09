@@ -7,8 +7,6 @@
 # Installed dependencies
 webapp/vendor/
 webapp/node_modules/
-ml-service/venv/
-ml-service/.venv/
 
 # Generated frontend output and framework caches
 webapp/public/build/
@@ -20,13 +18,6 @@ webapp/storage/logs/*.log
 webapp/bootstrap/cache/*.php
 webapp/.agents/
 webapp/.claude/
-
-# Python caches and local model artifacts
-ml-service/__pycache__/
-ml-service/**/*.py[cod]
-ml-service/models/*.pkl
-ml-service/models/*.joblib
-ml-service/models/*.tmp
 
 # Local editor and OS files
 .DS_Store
