@@ -15,6 +15,12 @@ class ProjectInitializationTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_application_time_uses_western_indonesia_time_by_default(): void
+    {
+        $this->assertSame('Asia/Jakarta', config('app.timezone'));
+        $this->assertSame('Asia/Jakarta', date_default_timezone_get());
+    }
+
     public function test_seeder_creates_accounts_cohorts_and_default_rules_with_eight_simulated_staff_differences(): void
     {
         $this->freezeTime();
