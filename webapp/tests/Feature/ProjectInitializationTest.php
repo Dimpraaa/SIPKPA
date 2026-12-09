@@ -7,6 +7,7 @@ use App\Models\HasilEvaluasi;
 use App\Models\PenilaianPkpa;
 use App\Models\User;
 use App\Models\VersiAturan;
+use App\Services\AcademicReportService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -52,6 +53,10 @@ class ProjectInitializationTest extends TestCase
         $this->assertDatabaseCount('aturan_evaluasi', 3 * (6 + 17));
         $this->assertDatabaseCount('hasil_evaluasi', 0);
         $this->assertSame(3, AngkatanPkpa::whereNotNull('kurikulum_id')->count());
+        foreach (AngkatanPkpa::with('kurikulum.materi')->get() as $angkatan) {
+            $this->assertSame(75, AcademicReportService::standards($angkatan->kurikulum)['nilai_kode_etik'], 'KKM Kode Etik sama dengan kasus uji Tabel 3.5.');
+            $this->assertSame(70, AcademicReportService::standards($angkatan->kurikulum)['nilai_hukum_acara']);
+        }
         $this->assertSame(3, VersiAturan::where('status', 'aktif')->where('kode_versi', 'Versi 2')->count());
         $this->assertSame(3, VersiAturan::where('status', 'arsip')->where('kode_versi', 'Versi 1')->count());
 
