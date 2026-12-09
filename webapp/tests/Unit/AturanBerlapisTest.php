@@ -182,4 +182,50 @@ class AturanBerlapisTest extends TestCase
         $bawaan = $this->engine->evaluate($this->fakta(['persen_kehadiran' => 72.5]), $this->aturan());
         $this->assertStringContainsString('Kehadiran 72,5% di bawah batas 80%', $bawaan['keterangan']);
     }
+
+    /**
+     * Kasus uji U01–U14 pada laporan (Tabel 3.5): data yang diubah dari data dasar, jejak aturan, dan status.
+     *
+     * @return array<string, array{array<string, mixed>, list<string>, string, bool}>
+     */
+    public static function kasusUjiLaporan(): array
+    {
+        $r = fn (string $kode): array => explode(',', $kode);
+
+        return [
+            'U01' => [[], $r('R4,R6,R8,R10,R12,R14,R16'), 'Lulus', false],
+            'U02' => [['nilai_hukum_acara' => 65], $r('R4,R6,R9,R10,R12,R14,R17'), 'Belum Lulus', false],
+            'U03' => [['persen_kehadiran' => 75.5, 'nilai_kode_etik' => 74.99, 'nilai_keaktifan' => 40], $r('R5,R7,R8,R10,R13,R14,R17'), 'Belum Lulus', false],
+            'U04' => [['persen_kehadiran' => 80, 'nilai_kode_etik' => 75, 'nilai_hukum_acara' => 70, 'nilai_tugas_praktik' => 70, 'nilai_keaktifan' => 70, 'nilai_simulasi_upa' => 70], $r('R4,R6,R8,R10,R12,R14,R16'), 'Lulus', false],
+            'U05' => [['persen_kehadiran' => 79.99], $r('R5,R6,R8,R10,R12,R14,R17'), 'Belum Lulus', false],
+            'U06' => [['nilai_simulasi_upa' => 69.99], $r('R4,R6,R8,R10,R12,R15,R17'), 'Belum Lulus', false],
+            'U07' => [['nilai_tugas_praktik' => 0], $r('R4,R6,R8,R11,R12,R14,R17'), 'Belum Lulus', false],
+            'U08' => [['nilai_keaktifan' => 70], $r('R4,R6,R8,R10,R12,R14,R16'), 'Lulus', false],
+            'U09' => [['nilai_keaktifan' => 69], $r('R4,R6,R8,R10,R13,R14,R17'), 'Belum Lulus', false],
+            'U10' => [['nilai_tugas_praktik' => null], ['R3'], 'Data Belum Lengkap', false],
+            'U11' => [['persen_kehadiran' => 120, 'nilai_keaktifan' => null], ['R2'], 'Masukan Ditolak', false],
+            'U12' => [['prioritas_r17' => 16], ['R1'], 'Evaluasi Ditunda', false],
+            'U13' => [[], ['R1'], 'Evaluasi Ditunda', true],
+            'U14' => [['kkm_hukum_acara' => null], $r('R4,R6,R10,R12,R14'), 'Evaluasi Ditunda', false],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $ubah
+     * @param  list<string>  $jejak
+     */
+    #[DataProvider('kasusUjiLaporan')]
+    public function test_kasus_uji_laporan_menghasilkan_jejak_dan_status_yang_diharapkan(array $ubah, array $jejak, string $status, bool $tanpaAturan): void
+    {
+        $aturan = $this->aturan();
+        if (isset($ubah['prioritas_r17'])) {
+            $aturan[16]['prioritas'] = $ubah['prioritas_r17'];
+            unset($ubah['prioritas_r17']);
+        }
+
+        $hasil = $this->engine->evaluate($this->fakta($ubah), $tanpaAturan ? null : $aturan);
+
+        $this->assertSame($jejak, array_column($hasil['jejak'], 'kode_aturan'));
+        $this->assertSame($status, $hasil['status']);
+    }
 }
