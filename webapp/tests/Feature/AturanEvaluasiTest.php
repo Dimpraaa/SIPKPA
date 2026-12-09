@@ -11,6 +11,7 @@ use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
 use App\Services\EvaluasiKelulusanService;
+use App\Services\ForwardChainingEngine;
 use Database\Seeders\AturanEvaluasiSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
@@ -37,26 +38,36 @@ class AturanEvaluasiTest extends TestCase
         return $angkatan;
     }
 
-    private function peserta(AngkatanPkpa $angkatan, ?float $kehadiran, ?float $kodeEtik): PesertaPkpa
+    /** Peserta dengan nilai komponen lain 80 kecuali diubah. */
+    private function peserta(AngkatanPkpa $angkatan, ?float $kehadiran, ?float $kodeEtik, array $lain = []): PesertaPkpa
     {
         $peserta = PesertaPkpa::factory()->create(['angkatan_id' => $angkatan->id]);
-        PenilaianPkpa::factory()->for($peserta, 'peserta')->create(['persen_kehadiran' => $kehadiran, 'nilai_kode_etik' => $kodeEtik]);
+        PenilaianPkpa::factory()->for($peserta, 'peserta')->create([
+            'persen_kehadiran' => $kehadiran, 'nilai_kode_etik' => $kodeEtik, 'nilai_hukum_acara' => 80,
+            'nilai_tugas_praktik' => 80, 'nilai_keaktifan' => 80, 'nilai_simulasi_upa' => 80, ...$lain,
+        ]);
 
         return $peserta;
     }
 
-    public function test_seeder_membuat_versi_aktif_r1_sampai_r6_sesuai_tabel_3_3(): void
+    public function test_seeder_menyimpan_versi_1_sebagai_arsip_dan_mengaktifkan_aturan_berlapis_versi_2(): void
     {
-        $angkatan = AngkatanPkpa::factory()->create();
+        $baru = AngkatanPkpa::factory()->create();
+        $lama = AngkatanPkpa::factory()->create();
+        app(EvaluasiKelulusanService::class)->buatVersi($lama, ForwardChainingEngine::aturanVersi1(), EvaluasiKelulusanService::KETERANGAN_VERSI_1);
 
         $this->seed(AturanEvaluasiSeeder::class);
         $this->seed(AturanEvaluasiSeeder::class);
 
-        $versi = $angkatan->versiAturan()->sole();
-        $this->assertSame('aktif', $versi->status);
-        $this->assertSame(['R1', 'R3', 'R2', 'R4', 'R5', 'R6'], $versi->aturan->pluck('kode')->all());
-        $this->assertSame([1, 2, 3, 4, 5, 6], $versi->aturan->pluck('prioritas')->all());
-        $this->assertTrue($versi->aturan->every->aktif);
+        foreach ([$baru, $lama] as $angkatan) {
+            $versi = $angkatan->versiAturan()->reorder('id')->get();
+            $this->assertSame(['Versi 1', 'Versi 2'], $versi->pluck('kode_versi')->all());
+            $this->assertSame(['arsip', 'aktif'], $versi->pluck('status')->all());
+            $this->assertSame(['R1', 'R3', 'R2', 'R4', 'R5', 'R6'], $versi[0]->aturan->pluck('kode')->all());
+            $this->assertSame(array_map(fn (int $i): string => 'R'.$i, range(1, 17)), $versi[1]->aturan->pluck('kode')->all());
+            $this->assertSame(range(1, 17), $versi[1]->aturan->pluck('prioritas')->all());
+            $this->assertTrue($versi[1]->aturan->every->aktif);
+        }
     }
 
     public function test_staf_melihat_aturan_angkatan_dan_manajemen_hanya_membaca(): void
@@ -65,8 +76,11 @@ class AturanEvaluasiTest extends TestCase
 
         $this->actingAs($this->admin())->get(route('aturan.index', ['angkatan_id' => $angkatan->id]))
             ->assertOk()->assertSee('Basis aturan IF-THEN')->assertSee('Versi 1')
-            ->assertSee('Kehadiran (%) kosong ATAU Nilai Kode Etik kosong')
-            ->assertSee('Kehadiran (%) ≥ 80 DAN Nilai Kode Etik &lt; KKM Kode Etik', false)
+            ->assertSee('Kehadiran (%) belum diisi ATAU Nilai Kode Etik belum diisi ATAU Nilai Hukum Acara belum diisi')
+            ->assertSee('Nilai Hukum Acara &lt; KKM Hukum Acara', false)->assertSee('Hukum Acara di bawah KKM')
+            ->assertSee('Kehadiran mencapai batas minimal DAN Kode Etik mencapai KKM DAN Hukum Acara mencapai KKM')
+            ->assertSee('Aturan angkatan belum lengkap atau bermasalah')->assertDontSee('bermasalah benar')
+            ->assertSee('KKM default 70 dipakai untuk Hukum Acara, Tugas Praktik, Keaktifan, Simulasi UPA')
             ->assertSee('Ketentuan PKPA Advokat Propindo')->assertSee('Ketentuan kelulusan PKPA: kehadiran minimal 80%')
             ->assertDontSee('S01')->assertDontSee('Tabel 3.3')->assertDontSee('dikonfirmasi')->assertDontSee('simulasi penelitian')
             ->assertSee('Tambah aturan')->assertSee('Nonaktifkan');
@@ -85,7 +99,7 @@ class AturanEvaluasiTest extends TestCase
 
         $this->actingAs($admin)->get(route('aturan.create', $versi))->assertOk()->assertSee('Kondisi (IF)');
         $this->post(route('aturan.store', $versi), [
-            'kode' => 'R7', 'prioritas' => 7, 'aktif' => '1', 'logika' => 'semua',
+            'kode' => 'R18', 'prioritas' => 18, 'aktif' => '1', 'logika' => 'semua',
             'syarat' => [
                 ['fakta' => 'nilai_hukum_acara', 'operator' => '<', 'nilai' => '', 'fakta_pembanding' => 'kkm_hukum_acara'],
                 ['fakta' => '', 'operator' => '<', 'nilai' => ''],
@@ -93,15 +107,15 @@ class AturanEvaluasiTest extends TestCase
             'hasil_fakta' => 'status', 'hasil_nilai' => 'Belum Lulus', 'keterangan' => 'Nilai hukum acara di bawah KKM.', 'sumber' => 'Uji staf',
         ])->assertRedirect(route('aturan.index', ['angkatan_id' => $angkatan->id, 'versi_id' => $versi->id]));
 
-        $r7 = $versi->aturan()->where('kode', 'R7')->sole();
+        $r7 = $versi->aturan()->where('kode', 'R18')->sole();
         $this->assertSame(['logika' => 'semua', 'syarat' => [['fakta' => 'nilai_hukum_acara', 'operator' => '<', 'fakta_pembanding' => 'kkm_hukum_acara']]], $r7->kondisi);
 
         $this->put(route('aturan.update', $r7), [
-            'kode' => 'R7', 'prioritas' => 8, 'aktif' => '1', 'logika' => 'semua',
+            'kode' => 'R18', 'prioritas' => 19, 'aktif' => '1', 'logika' => 'semua',
             'syarat' => [['fakta' => 'persen_kehadiran', 'operator' => '<', 'nilai' => '60']],
             'hasil_fakta' => 'status', 'hasil_nilai' => 'Belum Lulus', 'keterangan' => 'Kehadiran sangat rendah.',
         ])->assertRedirect();
-        $this->assertSame(8, $r7->fresh()->prioritas);
+        $this->assertSame(19, $r7->fresh()->prioritas);
         $this->assertSame([['fakta' => 'persen_kehadiran', 'operator' => '<', 'nilai' => 60]], $r7->fresh()->kondisi['syarat']);
 
         $this->patch(route('aturan.toggle', $r7))->assertRedirect();
@@ -118,7 +132,7 @@ class AturanEvaluasiTest extends TestCase
             'syarat' => [['fakta' => 'persen_kehadiran', 'operator' => '<', 'nilai' => '']],
             'hasil_fakta' => 'status', 'hasil_nilai' => 'Berhasil', 'keterangan' => 'x',
         ])->assertSessionHasErrors(['kode', 'syarat.0.nilai', 'hasil_nilai']);
-        $this->assertSame(6, $versi->aturan()->count());
+        $this->assertSame(17, $versi->aturan()->count());
     }
 
     public function test_versi_yang_sudah_dipakai_dikunci_dan_perubahan_dibuat_sebagai_versi_baru(): void
@@ -151,34 +165,56 @@ class AturanEvaluasiTest extends TestCase
         $peserta = $this->peserta($angkatan, 70, null);
 
         $this->actingAs($admin)->post(route('evaluasi.peserta', $peserta))
-            ->assertRedirect(route('peserta.show', $peserta))->assertSessionHas('success', 'Evaluasi Forward Chaining disimpan: Data Belum Lengkap (jejak R2).');
+            ->assertRedirect(route('peserta.show', $peserta))->assertSessionHas('success', 'Evaluasi Forward Chaining disimpan: Data Belum Lengkap (jejak R3).');
 
         $hasil = HasilEvaluasi::with('jejak')->sole();
         $this->assertSame('Data Belum Lengkap', $hasil->status);
-        $this->assertSame('Data belum lengkap. Nilai Kode Etik kosong.', $hasil->keterangan);
+        $this->assertSame('Data belum lengkap: Nilai Kode Etik belum diisi.', $hasil->keterangan);
         $this->assertSame($angkatan->versiAturanAktif->id, $hasil->versi_id);
         $this->assertSame($admin->id, $hasil->petugas_id);
         $this->assertSame(70.0, (float) $hasil->snapshot_fakta['fakta_awal']['persen_kehadiran']);
         $this->assertNull($hasil->snapshot_fakta['fakta_awal']['nilai_kode_etik']);
         $this->assertSame(75, $hasil->snapshot_fakta['fakta_awal']['kkm_kode_etik']);
+        $this->assertSame(70, $hasil->snapshot_fakta['fakta_awal']['kkm_hukum_acara'], 'KKM yang belum dipetakan memakai default 70.');
+        $this->assertSame(['kkm_hukum_acara', 'kkm_tugas_praktik', 'kkm_keaktifan', 'kkm_simulasi_upa'], $hasil->snapshot_fakta['kkm_default']);
         $this->assertSame('Versi 1', $hasil->snapshot_fakta['versi_aturan']);
-        $this->assertSame(['R2'], $hasil->jejak->pluck('kode_aturan')->all());
-        $this->assertSame(['R2', 'R4'], $hasil->jejak[0]->aturan_terpenuhi);
-        $this->assertSame(AturanEvaluasi::where('kode', 'R2')->value('id'), $hasil->jejak[0]->aturan_id);
+        $this->assertSame(['R3'], $hasil->jejak->pluck('kode_aturan')->all());
+        $this->assertSame(['R3', 'R5', 'R8', 'R10', 'R12', 'R14'], $hasil->jejak[0]->aturan_terpenuhi);
+        $this->assertSame(AturanEvaluasi::where('kode', 'R3')->value('id'), $hasil->jejak[0]->aturan_id);
 
         $this->get(route('peserta.show', $peserta))->assertOk()
             ->assertSee('Hasil evaluasi terbaru dan jejak aturan')->assertSee('Data Belum Lengkap')
-            ->assertSee('Aturan terpenuhi: <strong>R2, R4</strong>', false)->assertSee('konflik; dipilih prioritas tertinggi')
-            ->assertSee('Dijalankan: <strong>R2</strong>', false)->assertSee('Snapshot fakta saat evaluasi');
+            ->assertSee('Aturan terpenuhi: R3, R5, R8, R10, R12, R14')->assertSee('konflik; dipilih prioritas tertinggi')
+            ->assertSee('Dijalankan <strong>R3</strong>', false)->assertSee('Snapshot fakta saat evaluasi')
+            ->assertSee('70,00 <span class="jejak-default">(default)</span>', false);
         $this->get(route('evaluasi.index'))->assertOk()->assertSee('Riwayat evaluasi')->assertSee($peserta->nama_lengkap)
-            ->assertSee('Data belum lengkap. Nilai Kode Etik kosong.')->assertSee('Lihat jejak');
+            ->assertSee('Data belum lengkap: Nilai Kode Etik belum diisi.')->assertSee('Lihat jejak');
     }
 
-    public function test_evaluasi_angkatan_menghasilkan_kesimpulan_tabel_3_5_dan_aturan_belum_tersedia_ditunda(): void
+    public function test_profil_peserta_menampilkan_rantai_inferensi_beberapa_siklus(): void
+    {
+        $angkatan = $this->angkatanBerKkm75();
+        $peserta = $this->peserta($angkatan, 90, 80, ['nilai_hukum_acara' => 65, 'nilai_keaktifan' => 69.5]);
+
+        $this->actingAs($this->admin())->post(route('evaluasi.peserta', $peserta))->assertRedirect();
+
+        $hasil = HasilEvaluasi::with('jejak')->sole();
+        $this->assertSame('R4 → R6 → R9 → R10 → R13 → R14 → R17', $hasil->ringkasanJejak());
+        $this->assertSame(range(1, 7), $hasil->jejak->pluck('siklus')->all());
+        $this->assertSame('Belum memenuhi syarat kelulusan: Hukum Acara 65 di bawah KKM 70; Keaktifan 69,5 di bawah KKM 70.', $hasil->keterangan);
+        $this->get(route('peserta.show', $peserta))->assertOk()
+            ->assertSeeInOrder(['Siklus 1', 'Kehadiran mencapai batas minimal', 'Siklus 3', 'Hukum Acara di bawah KKM', 'Nilai 65; KKM 70', 'Siklus 7', 'Belum Lulus'])
+            ->assertSee('Belum memenuhi syarat kelulusan: Hukum Acara 65 di bawah KKM 70; Keaktifan 69,5 di bawah KKM 70.');
+    }
+
+    public function test_evaluasi_angkatan_menghasilkan_kesimpulan_berlapis_dan_aturan_belum_tersedia_ditunda(): void
     {
         $admin = $this->admin();
         $angkatan = $this->angkatanBerKkm75();
-        $kasus = ['U01' => [81, 76], 'U02' => [80, 75], 'U03' => [79, 74], 'U04' => [80, 74], 'U05' => [70, null], 'U06' => [0, 75]];
+        $kasus = [
+            'U01' => [81, 76], 'U02' => [80, 75], 'U03' => [79, 74], 'U04' => [80, 74], 'U05' => [70, null], 'U06' => [0, 75],
+            'M01' => [90, 90, ['nilai_simulasi_upa' => 70]], 'M02' => [90, 90, ['nilai_tugas_praktik' => 50, 'nilai_simulasi_upa' => 60]],
+        ];
         $peserta = collect($kasus)->map(fn (array $nilai): PesertaPkpa => $this->peserta($angkatan, ...$nilai));
         $tanpaAturan = $this->angkatanBerKkm75(false);
         $pesertaU08 = $this->peserta($tanpaAturan, 80, 75);
@@ -187,11 +223,17 @@ class AturanEvaluasiTest extends TestCase
         $this->post(route('evaluasi.angkatan', $tanpaAturan))->assertRedirect();
 
         $hasil = HasilEvaluasi::with('jejak')->get()->keyBy('peserta_id');
-        $harapan = ['U01' => ['Lulus', 'R6'], 'U02' => ['Lulus', 'R6'], 'U03' => ['Belum Lulus', 'R4'], 'U04' => ['Belum Lulus', 'R5'], 'U05' => ['Data Belum Lengkap', 'R2'], 'U06' => ['Belum Lulus', 'R4']];
+        $harapan = [
+            'U01' => ['Lulus', 'R4 → R6 → R8 → R10 → R12 → R14 → R16'], 'U02' => ['Lulus', 'R4 → R6 → R8 → R10 → R12 → R14 → R16'],
+            'U03' => ['Belum Lulus', 'R5 → R7 → R8 → R10 → R12 → R14 → R17'], 'U04' => ['Belum Lulus', 'R4 → R7 → R8 → R10 → R12 → R14 → R17'],
+            'U05' => ['Data Belum Lengkap', 'R3'], 'U06' => ['Belum Lulus', 'R5 → R6 → R8 → R10 → R12 → R14 → R17'],
+            'M01' => ['Lulus', 'R4 → R6 → R8 → R10 → R12 → R14 → R16'], 'M02' => ['Belum Lulus', 'R4 → R6 → R8 → R11 → R12 → R15 → R17'],
+        ];
         foreach ($harapan as $kode => [$status, $aturan]) {
             $this->assertSame($status, $hasil[$peserta[$kode]->id]->status, $kode);
             $this->assertSame($aturan, $hasil[$peserta[$kode]->id]->ringkasanJejak(), $kode);
         }
+        $this->assertSame('Belum memenuhi syarat kelulusan: Tugas Praktik 50 di bawah KKM 70; Simulasi UPA 60 di bawah KKM 70.', $hasil[$peserta['M02']->id]->keterangan);
         $this->assertSame('Evaluasi Ditunda', $hasil[$pesertaU08->id]->status);
         $this->assertSame('R1', $hasil[$pesertaU08->id]->ringkasanJejak());
         $this->assertNull($hasil[$pesertaU08->id]->versi_id);

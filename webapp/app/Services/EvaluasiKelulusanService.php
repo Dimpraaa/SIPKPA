@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\AngkatanPkpa;
 use App\Models\AturanEvaluasi;
 use App\Models\HasilEvaluasi;
+use App\Models\KurikulumPkpa;
+use App\Models\MateriKurikulum;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\VersiAturan;
@@ -20,7 +22,12 @@ class EvaluasiKelulusanService
 {
     public function __construct(public ForwardChainingEngine $engine) {}
 
-    /** @return array<string, mixed> */
+    /**
+     * Fakta awal peserta: kehadiran, nilai setiap komponen, dan KKM kurikulum angkatan.
+     * KKM komponen yang belum dipetakan di kurikulum memakai KKM default (lihat kkmDefault()).
+     *
+     * @return array<string, mixed>
+     */
     public function faktaAwal(PesertaPkpa $peserta): array
     {
         $penilaian = $peserta->penilaian;
@@ -30,10 +37,22 @@ class EvaluasiKelulusanService
             $fakta[$kolom] = $nilai === null ? null : (float) $nilai;
         }
         foreach (AcademicReportService::kkmKurikulum($peserta->angkatan?->kurikulum) as $komponen => $kkm) {
-            $fakta['kkm_'.substr($komponen, strlen('nilai_'))] = $kkm;
+            $fakta['kkm_'.substr($komponen, strlen('nilai_'))] = $kkm ?? MateriKurikulum::KKM_DEFAULT;
         }
 
         return $fakta;
+    }
+
+    /**
+     * Fakta KKM yang memakai nilai default karena komponennya belum dipetakan pada kurikulum angkatan.
+     *
+     * @return list<string>
+     */
+    public static function kkmDefault(?KurikulumPkpa $kurikulum): array
+    {
+        $kosong = array_filter(AcademicReportService::kkmKurikulum($kurikulum), fn (int|float|null $kkm): bool => $kkm === null);
+
+        return array_map(fn (string $komponen): string => 'kkm_'.substr($komponen, strlen('nilai_')), array_keys($kosong));
     }
 
     /** @return list<array<string, mixed>>|null */
@@ -60,7 +79,7 @@ class EvaluasiKelulusanService
                 'snapshot_fakta' => [
                     'fakta_awal' => $hasil['fakta_awal'], 'fakta_akhir' => $hasil['fakta_akhir'],
                     'masalah_aturan' => $hasil['masalah_aturan'], 'masukan_tidak_valid' => $hasil['masukan_tidak_valid'],
-                    'kurikulum' => $item->angkatan->kurikulum?->versi, 'versi_aturan' => $versi?->kode_versi, 'aturan' => $aturan,
+                    'kurikulum' => $item->angkatan->kurikulum?->versi, 'kkm_default' => self::kkmDefault($item->angkatan->kurikulum), 'versi_aturan' => $versi?->kode_versi, 'aturan' => $aturan,
                     'status_aktual' => $item->penilaian?->status_aktual,
                 ],
             ]);
@@ -76,17 +95,33 @@ class EvaluasiKelulusanService
         }));
     }
 
-    /** Membuat versi aktif berisi aturan default R1–R6 untuk angkatan. */
-    public function buatVersiDefault(AngkatanPkpa $angkatan, ?int $userId = null, string $kodeVersi = 'Versi 1'): VersiAturan
+    public const KETERANGAN_VERSI_DEFAULT = 'Ketentuan kelulusan PKPA: kehadiran minimal 80% dan nilai setiap komponen penilaian (Kode Etik, Hukum Acara, Tugas Praktik, Keaktifan, Simulasi UPA) mencapai KKM kurikulum angkatan; KKM yang belum dipetakan memakai default 70.';
+
+    public const KETERANGAN_VERSI_1 = 'Ketentuan kelulusan PKPA: kehadiran minimal 80% dan nilai kode etik mencapai KKM kurikulum angkatan.';
+
+    /** Membuat versi aktif berisi aturan default berlapis (R1–R17) untuk angkatan; versi aktif sebelumnya menjadi arsip. */
+    public function buatVersiDefault(AngkatanPkpa $angkatan, ?int $userId = null, ?string $kodeVersi = null): VersiAturan
     {
-        return DB::transaction(function () use ($angkatan, $userId, $kodeVersi): VersiAturan {
-            $angkatan->versiAturan()->where('status', 'aktif')->update(['status' => 'arsip']);
+        return $this->buatVersi($angkatan, ForwardChainingEngine::aturanDefault(), self::KETERANGAN_VERSI_DEFAULT, $userId, $kodeVersi);
+    }
+
+    /**
+     * Membuat versi aturan baru bernama "Versi N" (N = urutan berikutnya) dari daftar aturan.
+     *
+     * @param  list<array<string, mixed>>  $aturan
+     */
+    public function buatVersi(AngkatanPkpa $angkatan, array $aturan, string $keterangan, ?int $userId = null, ?string $kodeVersi = null, string $status = 'aktif'): VersiAturan
+    {
+        return DB::transaction(function () use ($angkatan, $aturan, $keterangan, $userId, $kodeVersi, $status): VersiAturan {
+            if ($status === 'aktif') {
+                $angkatan->versiAturan()->where('status', 'aktif')->update(['status' => 'arsip']);
+            }
             $versi = $angkatan->versiAturan()->create([
-                'kode_versi' => $kodeVersi, 'status' => 'aktif', 'dibuat_oleh' => $userId,
-                'sumber_asumsi' => 'Ketentuan kelulusan PKPA: kehadiran minimal 80% dan nilai kode etik mencapai KKM kurikulum angkatan.',
+                'kode_versi' => $kodeVersi ?? 'Versi '.($angkatan->versiAturan()->count() + 1),
+                'status' => $status, 'dibuat_oleh' => $userId, 'sumber_asumsi' => $keterangan,
             ]);
-            foreach (ForwardChainingEngine::aturanDefault() as $aturan) {
-                $versi->aturan()->create([...$aturan, 'aktif' => true]);
+            foreach ($aturan as $item) {
+                $versi->aturan()->create([...$item, 'aktif' => true]);
             }
 
             return $versi;

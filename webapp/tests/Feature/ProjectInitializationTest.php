@@ -25,11 +25,12 @@ class ProjectInitializationTest extends TestCase
         $this->assertDatabaseCount('angkatan_pkpa', 3);
         $this->assertDatabaseCount('peserta_pkpa', 250);
         $this->assertDatabaseCount('penilaian_pkpa', 250);
-        $this->assertDatabaseCount('versi_aturan', 3);
-        $this->assertDatabaseCount('aturan_evaluasi', 18);
+        $this->assertDatabaseCount('versi_aturan', 6);
+        $this->assertDatabaseCount('aturan_evaluasi', 3 * (6 + 17));
         $this->assertDatabaseCount('hasil_evaluasi', 0);
         $this->assertSame(3, AngkatanPkpa::whereNotNull('kurikulum_id')->count());
-        $this->assertSame(['aktif'], VersiAturan::distinct()->pluck('status')->all());
+        $this->assertSame(3, VersiAturan::where('status', 'aktif')->where('kode_versi', 'Versi 2')->count());
+        $this->assertSame(3, VersiAturan::where('status', 'arsip')->where('kode_versi', 'Versi 1')->count());
 
         $admin = User::where('email', 'admin@propindo.id')->firstOrFail();
         $manajemen = User::where('email', 'manajemen@propindo.id')->firstOrFail();

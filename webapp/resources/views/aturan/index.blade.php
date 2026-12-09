@@ -76,6 +76,10 @@
                     <ul class="mt-2 list-inside list-disc space-y-1">@foreach ($masalah as $item)<li>{{ $item }}</li>@endforeach</ul>
                 </div>
             @endif
+            @php($kkmDefault = \App\Services\EvaluasiKelulusanService::kkmDefault($selected->kurikulum))
+            @if ($kkmDefault)
+                <p class="context-note mb-6">KKM default {{ \App\Models\MateriKurikulum::KKM_DEFAULT }} dipakai untuk {{ implode(', ', array_map(fn (string $fakta): string => \Illuminate\Support\Str::after(\App\Services\ForwardChainingEngine::labelFakta($fakta), 'KKM '), $kkmDefault)) }} karena komponen tersebut belum dipetakan pada kurikulum {{ $selected->kurikulum?->versi ?? 'angkatan' }}.</p>
+            @endif
             @if ($terkunci)
                 <p class="context-note mb-6">{{ $versi->kode_versi }} sudah dipakai evaluasi sehingga dikunci agar hasil lama tetap dapat diperiksa. Buat versi baru untuk mengubah aturan.</p>
             @endif
@@ -95,8 +99,8 @@
                                     <td class="whitespace-nowrap font-semibold">{{ $item->kode }}</td>
                                     <td class="min-w-72 text-sm leading-6">{{ \App\Services\ForwardChainingEngine::uraikanKondisi($item->kondisi) }}</td>
                                     <td class="min-w-64 text-sm leading-6">
-                                        @if ($item->hasil_fakta === 'status')<x-status :value="$item->hasil_nilai" :compact="true" />@else<code class="text-xs">{{ $item->hasil_fakta }} = {{ $item->hasil_nilai }}</code>@endif
-                                        <p class="mt-1 text-xs text-slate-600">{{ $item->keterangan }}</p>
+                                        @if ($item->hasil_fakta === 'status')<x-status :value="$item->hasil_nilai" :compact="true" />@else<span class="font-semibold">{{ \App\Services\ForwardChainingEngine::uraikanHasil($item->hasil_fakta, $item->hasil_nilai) }}</span>@endif
+                                        @if ($item->hasil_fakta === 'status' || $item->keterangan !== \App\Services\ForwardChainingEngine::uraikanHasil($item->hasil_fakta, $item->hasil_nilai).'.')<p class="mt-1 text-xs text-slate-600">{{ $item->keterangan }}</p>@endif
                                     </td>
                                     <td><x-status :value="$item->aktif ? 'Aktif' : 'Nonaktif'" :compact="true" /></td>
                                     <td class="max-w-xs text-xs leading-5 text-slate-600">{{ $item->sumber ?? '—' }}</td>

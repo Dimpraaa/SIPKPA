@@ -68,8 +68,12 @@
     .jejak-ringkasan dt { @apply text-xs leading-5 text-slate-600; }
     .jejak-ringkasan dd { @apply mt-1 leading-6; overflow-wrap: anywhere; }
     .jejak-alasan { @apply border-l-2 border-teal-600 bg-slate-50 px-4 py-3 leading-6; overflow-wrap: anywhere; }
-    .jejak-langkah { @apply grid gap-3; }
-    .jejak-langkah li { @apply grid gap-1 border px-4 py-3 leading-6; border-color: var(--peserta-border); border-radius: var(--radius-control); }
+    .jejak-langkah { @apply grid gap-2 md:grid-cols-2; }
+    .jejak-langkah li { @apply grid content-start gap-0.5 border px-4 py-2.5 leading-6; border-color: var(--peserta-border); border-radius: var(--radius-control); }
+    .jejak-langkah li.jejak-kesimpulan { @apply md:col-span-2; border-color: var(--brand); }
+    .jejak-fakta-baru { @apply font-semibold; }
+    .jejak-catatan { @apply text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
+    .jejak-default { @apply text-xs font-normal text-amber-800; }
     .jejak-langkah code, .jejak-fakta code { @apply ml-1 rounded bg-teal-50 px-1.5 py-0.5 text-xs text-teal-900; }
     .jejak-siklus { @apply text-[10px] font-semibold tracking-widest uppercase; color: var(--brand); }
     .jejak-fakta > summary { @apply cursor-pointer text-sm font-semibold text-teal-800; }

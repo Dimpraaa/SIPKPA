@@ -65,7 +65,7 @@ class AturanEvaluasiController extends Controller
                 $versi->aturan()->create($item);
             }
             if ($versi->sumber_asumsi === null && $data['sumber_versi'] === 'default') {
-                $versi->update(['sumber_asumsi' => 'Ketentuan kelulusan PKPA: kehadiran minimal 80% dan nilai kode etik mencapai KKM kurikulum angkatan.']);
+                $versi->update(['sumber_asumsi' => EvaluasiKelulusanService::KETERANGAN_VERSI_DEFAULT]);
             }
 
             return $versi;
@@ -126,11 +126,12 @@ class AturanEvaluasiController extends Controller
 
     private function form(VersiAturan $versi, AturanEvaluasi $aturan): View
     {
-        $faktaAntara = $versi->aturan->pluck('hasil_fakta')->reject(fn (string $fakta): bool => $fakta === 'status')->unique()->values()->all();
+        $faktaAntara = $versi->aturan->pluck('hasil_fakta')->reject(fn (string $fakta): bool => $fakta === 'status')->unique()
+            ->mapWithKeys(fn (string $fakta): array => [$fakta => ForwardChainingEngine::labelFakta($fakta)])->all();
 
         return view('aturan.form', [
             'versi' => $versi->load('angkatan'), 'aturan' => $aturan,
-            'fakta' => [...ForwardChainingEngine::FAKTA_ANGKA, ...ForwardChainingEngine::FAKTA_SISTEM, ...array_combine($faktaAntara, $faktaAntara)],
+            'fakta' => [...ForwardChainingEngine::FAKTA_ANGKA, ...ForwardChainingEngine::FAKTA_SISTEM, ...ForwardChainingEngine::faktaAntara(), ...$faktaAntara],
             'pembanding' => ForwardChainingEngine::FAKTA_ANGKA,
             'operator' => ForwardChainingEngine::OPERATOR, 'status' => ForwardChainingEngine::STATUS,
         ]);

@@ -76,8 +76,8 @@ class DashboardVisualizationTest extends TestCase
             ->assertSee('Versi 1')->assertDontSee('S01');
         $pengujian = $response->viewData('pengujian');
         $this->assertSame(['R4', 'R6'], $pengujian['aturan_dijalankan']);
-        $this->assertSame(6, $pengujian['aturan_aktif']);
-        $this->assertSame(33.33, $pengujian['cakupan']);
+        $this->assertSame(17, $pengujian['aturan_aktif']);
+        $this->assertSame(11.76, $pengujian['cakupan']);
         $this->assertSame([2, 0], [$pengujian['dibandingkan'], $pengujian['sesuai']]);
         $this->assertCount(2, $response->viewData('riwayat'));
         $response->assertSeeText('1 peserta (50,0%)');

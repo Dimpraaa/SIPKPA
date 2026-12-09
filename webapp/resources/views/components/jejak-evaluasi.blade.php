@@ -2,6 +2,8 @@
 @php
     $snapshot = $hasil->snapshot_fakta ?? [];
     $faktaAwal = $snapshot['fakta_awal'] ?? [];
+    $kkmDefault = $snapshot['kkm_default'] ?? [];
+    $engine = \App\Services\ForwardChainingEngine::class;
 @endphp
 <div {{ $attributes->merge(['class' => 'jejak-evaluasi']) }}>
     <dl class="jejak-ringkasan">
@@ -13,12 +15,14 @@
     <p class="jejak-alasan">{{ $hasil->keterangan }}</p>
     <ol class="jejak-langkah" aria-label="Jejak aturan yang dijalankan">
         @forelse ($hasil->jejak as $langkah)
-            <li>
+            @php($faktaBaru = \Illuminate\Support\Arr::except($langkah->fakta_baru, ['keterangan']))
+            <li @class(['jejak-kesimpulan' => array_key_exists('status', $faktaBaru)])>
                 <span class="jejak-siklus">Siklus {{ $langkah->siklus }}</span>
-                <p>Aturan terpenuhi: <strong>{{ implode(', ', $langkah->aturan_terpenuhi) }}</strong>@if (count($langkah->aturan_terpenuhi) > 1) <span class="text-amber-800">(konflik; dipilih prioritas tertinggi)</span>@endif</p>
-                <p>Dijalankan: <strong>{{ $langkah->kode_aturan }}</strong> → fakta baru
-                    @foreach (\Illuminate\Support\Arr::except($langkah->fakta_baru, ['keterangan']) as $nama => $nilai)<code>{{ $nama }} = {{ is_bool($nilai) ? ($nilai ? 'benar' : 'salah') : $nilai }}</code>@endforeach
+                <p>Dijalankan <strong>{{ $langkah->kode_aturan }}</strong> →
+                    @foreach ($faktaBaru as $nama => $nilai)<span class="jejak-fakta-baru">{{ $engine::uraikanHasil($nama, is_bool($nilai) ? ($nilai ? 'benar' : 'salah') : (string) $nilai) }}</span>@endforeach
                 </p>
+                @if (($langkah->fakta_baru['keterangan'] ?? null) && ! array_key_exists('status', $faktaBaru))<p class="jejak-catatan">{{ $langkah->fakta_baru['keterangan'] }}</p>@endif
+                <p class="jejak-catatan">Aturan terpenuhi: {{ implode(', ', $langkah->aturan_terpenuhi) }}@if (count($langkah->aturan_terpenuhi) > 1) <span class="text-amber-800">(konflik; dipilih prioritas tertinggi)</span>@endif</p>
             </li>
         @empty
             <li><p>Tidak ada aturan yang terpenuhi.</p></li>
@@ -30,10 +34,11 @@
             <dl>
                 @foreach (\App\Services\ForwardChainingEngine::FAKTA_ANGKA as $nama => $label)
                     @if (array_key_exists($nama, $faktaAwal))
-                        <div><dt>{{ $label }}</dt><dd class="tabular-nums">{{ $faktaAwal[$nama] === null ? 'kosong' : (is_numeric($faktaAwal[$nama]) ? number_format((float) $faktaAwal[$nama], 2, ',', '.') : $faktaAwal[$nama]) }}</dd></div>
+                        <div><dt>{{ $label }}</dt><dd class="tabular-nums">{{ $faktaAwal[$nama] === null ? 'belum diisi' : (is_numeric($faktaAwal[$nama]) ? number_format((float) $faktaAwal[$nama], 2, ',', '.') : $faktaAwal[$nama]) }}@if (in_array($nama, $kkmDefault, true)) <span class="jejak-default">(default)</span>@endif</dd></div>
                     @endif
                 @endforeach
             </dl>
+            @if ($kkmDefault)<p class="mt-2 text-xs text-slate-600">(default) = KKM default {{ \App\Models\MateriKurikulum::KKM_DEFAULT }} karena komponen belum dipetakan pada kurikulum angkatan.</p>@endif
             <p class="mt-2 text-xs text-slate-600">Kurikulum: {{ $snapshot['kurikulum'] ?? '—' }} · Status aktual saat evaluasi: {{ $snapshot['status_aktual'] ?? 'Belum dinilai' }}</p>
         </details>
     @endif

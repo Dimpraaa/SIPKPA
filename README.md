@@ -21,16 +21,23 @@
 | Mesin inferensi | `webapp/app/Services/ForwardChainingEngine.php` (tanpa akses database) dan `EvaluasiKelulusanService.php` (memuat fakta/aturan dan menyimpan hasil). |
 | Hasil | Tabel `hasil_evaluasi` (status, alasan, snapshot fakta, versi, petugas, waktu) dan `jejak_aturan` (siklus, urutan, aturan terpenuhi, aturan dijalankan, fakta baru). |
 
-Seeder membuat aturan default (versi "Versi 1", rancangan Tabel 3.3 laporan) untuk setiap angkatan dengan urutan prioritas R1, R3, R2, R4, R5, R6:
+Seeder memastikan setiap angkatan memakai aturan berlapis **Versi 2** (versi aktif); aturan Versi 1 (kehadiran dan kode etik saja, R1–R6) tetap tersimpan sebagai arsip. Prioritas 1 adalah yang tertinggi dan satu aturan dijalankan per siklus:
 
-| Kode | Kondisi | Hasil |
-|---|---|---|
-| R1 | Aturan angkatan belum tersedia, tidak aktif, atau mempunyai prioritas ganda. | Evaluasi Ditunda |
-| R2 | Kehadiran atau nilai kode etik kosong. | Data Belum Lengkap |
-| R3 | Masukan bukan angka atau di luar rentang 0–100. | Masukan Ditolak |
-| R4 | Kehadiran di bawah 80%. | Belum Lulus |
-| R5 | Kehadiran minimal 80% dan nilai kode etik di bawah KKM. | Belum Lulus |
-| R6 | Kehadiran minimal 80% dan nilai kode etik mencapai KKM. | Lulus |
+| Kode | Prioritas | Kondisi (IF) | Hasil (THEN) |
+|---|---|---|---|
+| R1 | 1 | Aturan angkatan belum lengkap atau bermasalah | Status = Evaluasi Ditunda |
+| R2 | 2 | Nilai bukan angka atau di luar rentang 0–100 | Status = Masukan Ditolak |
+| R3 | 3 | Kehadiran atau salah satu nilai komponen belum diisi | Status = Data Belum Lengkap |
+| R4 / R5 | 4 / 5 | Kehadiran ≥ 80 / < 80 | Kehadiran mencapai / di bawah batas minimal |
+| R6 / R7 | 6 / 7 | Nilai Kode Etik ≥ / < KKM Kode Etik | Kode Etik mencapai / di bawah KKM |
+| R8 / R9 | 8 / 9 | Nilai Hukum Acara ≥ / < KKM Hukum Acara | Hukum Acara mencapai / di bawah KKM |
+| R10 / R11 | 10 / 11 | Nilai Tugas Praktik ≥ / < KKM Tugas Praktik | Tugas Praktik mencapai / di bawah KKM |
+| R12 / R13 | 12 / 13 | Nilai Keaktifan ≥ / < KKM Keaktifan | Keaktifan mencapai / di bawah KKM |
+| R14 / R15 | 14 / 15 | Nilai Simulasi UPA ≥ / < KKM Simulasi UPA | Simulasi UPA mencapai / di bawah KKM |
+| R16 | 16 | Kehadiran dan kelima komponen mencapai batas | Status = Lulus |
+| R17 | 17 | Kehadiran atau salah satu komponen di bawah batas | Status = Belum Lulus (alasan menyebut komponennya) |
+
+R4–R15 menambah fakta antara `<komponen>_memenuhi`, sehingga kesimpulan R16/R17 baru terpenuhi pada siklus ketujuh. KKM komponen yang belum dipetakan pada kurikulum angkatan memakai default 70 dan ditandai "(default)" pada snapshot fakta.
 
 Status aktual pada penilaian tetap menjadi keputusan resmi staf. Hasil Forward Chaining adalah bahan pemeriksaan; Rekapitulasi dan Dasbor menampilkan kesesuaian keduanya serta cakupan aturan.
 
