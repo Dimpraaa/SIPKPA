@@ -21,6 +21,23 @@ class ProjectInitializationTest extends TestCase
         $this->assertSame('Asia/Jakarta', date_default_timezone_get());
     }
 
+    public function test_times_stored_in_utc_before_timezone_change_are_shifted_to_wib_once(): void
+    {
+        $lama = HasilEvaluasi::factory()->create(['waktu_evaluasi' => '2026-12-09 17:22:30']);
+        $baru = HasilEvaluasi::factory()->create(['waktu_evaluasi' => '2026-12-10 01:00:00']);
+        $migrasi = require database_path('migrations/2026_12_10_000002_geser_waktu_tersimpan_utc_ke_wib.php');
+
+        $migrasi->up();
+
+        $this->assertSame('2026-12-10 00:22:30', $lama->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-10 01:00:00', $baru->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
+
+        $migrasi->down();
+
+        $this->assertSame('2026-12-09 17:22:30', $lama->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-10 01:00:00', $baru->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
+    }
+
     public function test_seeder_creates_accounts_cohorts_and_default_rules_with_eight_simulated_staff_differences(): void
     {
         $this->freezeTime();
