@@ -65,7 +65,7 @@ composer install
 Copy-Item .env.example .env
 ```
 
-Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` pada `webapp/.env` sesuai konfigurasi MySQL Anda. Waktu aplikasi memakai WIB (`APP_TIMEZONE=Asia/Jakarta`).
+Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` pada `webapp/.env` sesuai konfigurasi MySQL Anda. Waktu aplikasi memakai WIB (`APP_TIMEZONE=Asia/Jakarta`); migrasi `2026_12_10_000002` menggeser waktu yang tersimpan dalam UTC sebelum perubahan ini.
 
 Kemudian buat kunci aplikasi, jalankan migrasi dan seeder, serta siapkan frontend:
 
@@ -76,7 +76,7 @@ npm install
 npm run build
 ```
 
-Instalasi bersih (`php artisan migrate:fresh --seed`) membuat 2 akun, 3 angkatan, 250 peserta beserta penilaian, kurikulum PROPINDO-V1 yang dipasang ke setiap angkatan, serta aturan Versi 2 (R1–R17) sebagai versi aktif. Belum ada hasil evaluasi; jalankan dari menu **Evaluasi Kelulusan** → **Evaluasi seluruh peserta**.
+Instalasi bersih (`php artisan migrate:fresh --seed`) membuat 2 akun, 3 angkatan, 250 peserta beserta penilaian, kurikulum PROPINDO-V1 (KKM Kode Etik 75, Hukum Acara dan komponen lain 70) yang dipasang ke setiap angkatan, serta aturan Versi 2 (R1–R17) sebagai versi aktif. Belum ada hasil evaluasi; jalankan dari menu **Evaluasi Kelulusan** → **Evaluasi seluruh peserta**.
 
 Pada database yang sudah ada, `php artisan migrate` menghapus tabel model lama dan membuat tabel aturan, lalu `php artisan db:seed --class=AturanEvaluasiSeeder` membuat aturan default bagi angkatan yang belum mempunyai versi aturan.
 
