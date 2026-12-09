@@ -80,9 +80,10 @@
                                 </th>
                                 <td class="peserta-cohort">{{ $item->angkatan->nama_angkatan }}</td>
                                 <td class="text-right tabular-nums">
-                                    <x-score :value="$item->penilaian?->persen_kehadiran" :minimum="$standards['persen_kehadiran']" :percentage="true" />
-                                    @if ($item->penilaian && $item->penilaian->persen_kehadiran < $standards['persen_kehadiran'])
-                                        <span class="peserta-below-standard">Di bawah {{ $standards['persen_kehadiran'] }}%</span>
+                                    @php($minimumKehadiran = $batasKehadiran[$item->angkatan_id] ?? $standards['persen_kehadiran'])
+                                    <x-score :value="$item->penilaian?->persen_kehadiran" :minimum="$minimumKehadiran" :percentage="true" />
+                                    @if ($item->penilaian && $item->penilaian->persen_kehadiran !== null && $item->penilaian->persen_kehadiran < $minimumKehadiran)
+                                        <span class="peserta-below-standard">Di bawah {{ $minimumKehadiran }}%</span>
                                     @endif
                                 </td>
                                 <td class="text-right font-semibold tabular-nums"><x-score :value="$item->penilaian?->nilai_akhir_rata" /></td>

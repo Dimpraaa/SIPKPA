@@ -360,11 +360,11 @@ class ForwardChainingEngine
 
     /**
      * Angka batas kehadiran pada aturan yang menurunkan fakta kehadiran_memenuhi, mis. 75 dari "Kehadiran (%) < 75".
-     * Hanya dipakai untuk teks alasan; tidak memengaruhi pencocokan aturan.
+     * Dipakai untuk teks alasan dan indikator tampilan; tidak memengaruhi pencocokan aturan.
      *
      * @param  array<string, mixed>  $rule
      */
-    private static function batasKehadiranAturan(array $rule): int|float|null
+    public static function batasKehadiranAturan(array $rule): int|float|null
     {
         if (($rule['hasil_fakta'] ?? null) !== 'kehadiran_memenuhi') {
             return null;

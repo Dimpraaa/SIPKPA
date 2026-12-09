@@ -31,9 +31,12 @@ class PesertaController extends Controller
                 : $query->whereRelation('penilaian', 'status_aktual', $status))
             ->orderBy('nama_lengkap')->paginate(20)->withQueryString();
 
+        $angkatan = AngkatanPkpa::with('versiAturanAktif.aturan')->orderByDesc('tanggal_mulai')->get();
+
         return view('peserta.index', [
-            'peserta' => $peserta, 'angkatan' => AngkatanPkpa::orderByDesc('tanggal_mulai')->get(),
+            'peserta' => $peserta, 'angkatan' => $angkatan,
             'standards' => AcademicReportService::standards(),
+            'batasKehadiran' => $angkatan->mapWithKeys(fn (AngkatanPkpa $item): array => [$item->id => AcademicReportService::batasKehadiran($item)])->all(),
         ]);
     }
 
@@ -79,7 +82,7 @@ class PesertaController extends Controller
 
     public function show(PesertaPkpa $peserta, AcademicReportService $reports): View
     {
-        $peserta->load(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi', 'evaluasiTerbaru.petugas']);
+        $peserta->load(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif.aturan', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi', 'evaluasiTerbaru.petugas']);
 
         return view('peserta.show', [
             'peserta' => $peserta, 'features' => PenilaianPkpa::FEATURE_LABELS,

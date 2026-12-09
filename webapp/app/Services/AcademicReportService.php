@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\AngkatanPkpa;
+use App\Models\AturanEvaluasi;
 use App\Models\KurikulumPkpa;
 use App\Models\MateriKurikulum;
 use App\Models\PenilaianPkpa;
@@ -15,16 +17,17 @@ class AcademicReportService
     public const KEHADIRAN_MINIMUM = 80;
 
     /**
-     * KKM per komponen nilai. Kehadiran memakai ambang terpisah (80%). Komponen akademik memakai
+     * KKM per komponen nilai. Kehadiran memakai ambang terpisah (bawaan 80%, atau batas dari versi aturan
+     * aktif angkatan bila diberikan; lihat batasKehadiran()). Komponen akademik memakai
      * KKM materi kurikulum yang dipetakan ke komponen tersebut; bila beberapa materi memetakan ke
      * komponen yang sama, KKM komponen adalah rata-rata KKM materi berbobot jumlah sesi. Komponen
      * tanpa materi terpetakan (atau tanpa kurikulum) memakai KKM default 70.
      *
      * @return array<string, int|float>
      */
-    public static function standards(?KurikulumPkpa $kurikulum = null): array
+    public static function standards(?KurikulumPkpa $kurikulum = null, int|float|null $batasKehadiran = null): array
     {
-        $standards = ['persen_kehadiran' => self::KEHADIRAN_MINIMUM, ...array_fill_keys(array_keys(MateriKurikulum::KOMPONEN_NILAI), MateriKurikulum::KKM_DEFAULT)];
+        $standards = ['persen_kehadiran' => $batasKehadiran ?? self::KEHADIRAN_MINIMUM, ...array_fill_keys(array_keys(MateriKurikulum::KOMPONEN_NILAI), MateriKurikulum::KKM_DEFAULT)];
         foreach (self::kkmKurikulum($kurikulum) as $komponen => $kkm) {
             if ($kkm !== null) {
                 $standards[$komponen] = $kkm;
@@ -61,7 +64,24 @@ class AcademicReportService
     /** @return array<string, int|float> */
     public static function standardsFor(PesertaPkpa $peserta): array
     {
-        return self::standards($peserta->angkatan?->kurikulum);
+        return self::standards($peserta->angkatan?->kurikulum, self::batasKehadiran($peserta->angkatan));
+    }
+
+    /**
+     * Batas kehadiran dari aturan aktif pada versi aturan aktif angkatan (aturan yang menurunkan fakta
+     * kehadiran_memenuhi, mis. R4 "Kehadiran (%) >= 80"). Bila tidak ada, memakai batas bawaan 80%.
+     */
+    public static function batasKehadiran(?AngkatanPkpa $angkatan): int|float
+    {
+        foreach ($angkatan?->versiAturanAktif?->aturan ?? [] as $aturan) {
+            /** @var AturanEvaluasi $aturan */
+            $batas = $aturan->aktif ? ForwardChainingEngine::batasKehadiranAturan($aturan->toRule()) : null;
+            if ($batas !== null) {
+                return $batas;
+            }
+        }
+
+        return self::KEHADIRAN_MINIMUM;
     }
 
     /** Kesimpulan evaluasi yang perlu ditindaklanjuti staf pada laporan Peringatan Dini. */
@@ -75,7 +95,7 @@ class AcademicReportService
      */
     public function participants(array $filters, bool $risiko): Builder
     {
-        return PesertaPkpa::with(['angkatan.kurikulum.materi', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi'])
+        return PesertaPkpa::with(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif.aturan', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi'])
             ->when($filters['angkatan_id'] ?? null, fn (Builder $query, int $id): Builder => $query->where('angkatan_id', $id))
             ->when($filters['q'] ?? null, fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search): void {
                 $query->where('nama_lengkap', 'like', '%'.$search.'%')->orWhere('nomor_peserta', 'like', '%'.$search.'%');
@@ -117,13 +137,13 @@ class AcademicReportService
      */
     public function rows(Collection $participants, int $offset = 0): array
     {
-        EloquentCollection::make($participants->values()->all())->loadMissing('angkatan.kurikulum.materi');
+        EloquentCollection::make($participants->values()->all())->loadMissing(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif.aturan']);
         $standards = [];
 
         return $participants->values()->map(function (PesertaPkpa $peserta, int $index) use ($offset, &$standards): array {
             $nilai = $peserta->penilaian;
-            $kurikulumId = $peserta->angkatan->kurikulum_id ?? 0;
-            $standards[$kurikulumId] ??= self::standardsFor($peserta);
+            $angkatanId = $peserta->angkatan_id ?? 0;
+            $standards[$angkatanId] ??= self::standardsFor($peserta);
             $evaluasi = $peserta->evaluasiTerbaru;
             $row = [
                 'id' => $peserta->id, 'no' => $offset + $index + 1, 'nomor_peserta' => $peserta->nomor_peserta,
@@ -144,7 +164,7 @@ class AcademicReportService
                 'waktu_evaluasi' => $evaluasi?->waktu_evaluasi->format('d/m/Y H:i'),
                 'alasan' => $evaluasi?->keterangan,
                 'nilai_diperbarui' => $nilai && $evaluasi && $nilai->updated_at->greaterThan($evaluasi->waktu_evaluasi),
-                'standards' => $standards[$kurikulumId],
+                'standards' => $standards[$angkatanId],
             ];
         })->all();
     }

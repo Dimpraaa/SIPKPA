@@ -9,6 +9,8 @@ use App\Models\MateriKurikulum;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
+use App\Services\EvaluasiKelulusanService;
+use App\Services\ForwardChainingEngine;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -202,6 +204,42 @@ class PeringatanDiniTest extends TestCase
         $response = $this->get(route('laporan.berisiko', ['q' => $result->peserta->nomor_peserta, 'status' => 'Belum Lulus', 'page' => 99]));
 
         $response->assertOk()->assertSee('Halaman ini tidak memiliki peserta')->assertSee($response->viewData('pagination')->url(1));
+    }
+
+    public function test_attendance_indicator_reads_threshold_from_active_rule_version(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $angkatan = AngkatanPkpa::factory()->create();
+        $aturan = array_map(function (array $rule): array {
+            if (in_array($rule['kode'], ['R4', 'R5'], true)) {
+                $rule['kondisi']['syarat'][0]['nilai'] = 75;
+            }
+
+            return $rule;
+        }, ForwardChainingEngine::aturanDefault());
+        app(EvaluasiKelulusanService::class)->buatVersi($angkatan, $aturan, 'Batas kehadiran 75%.');
+        $nilai = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->for($angkatan, 'angkatan'), 'peserta')->create([
+            'persen_kehadiran' => 77, 'nilai_kode_etik' => 80, 'nilai_hukum_acara' => 80,
+            'nilai_tugas_praktik' => 80, 'nilai_keaktifan' => 80, 'nilai_simulasi_upa' => 60,
+        ]);
+        $lain = PenilaianPkpa::factory()->create(['persen_kehadiran' => 77, 'nilai_simulasi_upa' => 60]);
+        $this->evaluasi($nilai, 'Belum Lulus');
+        $this->evaluasi($lain, 'Belum Lulus');
+
+        $rows = collect($this->get(route('laporan.berisiko'))->assertOk()->viewData('rows'))->keyBy('id');
+
+        $this->assertSame(75, $rows[$nilai->peserta_id]['standards']['persen_kehadiran']);
+        $this->assertNotContains('persen_kehadiran', $rows[$nilai->peserta_id]['indikator']);
+        $this->assertSame(80, $rows[$lain->peserta_id]['standards']['persen_kehadiran']);
+        $this->assertContains('persen_kehadiran', $rows[$lain->peserta_id]['indikator']);
+        $this->get(route('laporan.berisiko', ['angkatan_id' => $angkatan->id]))->assertOk()
+            ->assertSee('Batas minimal kehadiran 75% mengikuti versi aturan aktif angkatan.');
+        $this->get(route('laporan.rekap', ['angkatan_id' => $angkatan->id]))->assertOk()->assertSee('kehadiran &lt;75%', false);
+        $detail = $this->get(route('peserta.show', $nilai->peserta_id))->assertOk();
+        $this->assertSame(75, $detail->viewData('standards')['persen_kehadiran']);
+        $this->assertSame(75, $detail->viewData('radarData')['standards'][0]);
+        $this->get(route('peserta.index'))->assertOk()->assertSee('Di bawah 80%')->assertDontSee('Di bawah 75%');
+        $this->get(route('peserta.khs', $nilai->peserta_id))->assertOk();
     }
 
     /** @return array<string, array{string, array<string, string>}> */

@@ -112,7 +112,7 @@ class LaporanPesertaController extends Controller
             'angkatan' => $angkatan, 'selected' => $selected, 'filters' => $filters,
             'rows' => $rows, 'columns' => $columns, 'pdfColumns' => $pdfColumns,
             'pagination' => $pagination, 'total' => $pagination?->total() ?? count($rows),
-            'standards' => AcademicReportService::standards($selected?->kurikulum),
+            'standards' => AcademicReportService::standards($selected?->kurikulum, $selected ? AcademicReportService::batasKehadiran($selected) : null),
             'printedAt' => now(), 'printedBy' => $request->user()->nama_lengkap,
         ];
     }
