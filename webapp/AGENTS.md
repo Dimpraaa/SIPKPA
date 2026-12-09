@@ -149,7 +149,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # PROJECT SPECIFICATION: SIPKPA-PROPINDO
 
-Sistem Informasi Evaluasi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA) Berbasis Web Menggunakan Algoritma Forward Chaining pada Advokat Propindo.
+Pemanfaatan Algoritma Forward Chaining untuk Evaluasi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA) pada Sistem Informasi Berbasis Web di Advokat Propindo.
 
 ## 1. Tech Stack & Architecture
 - `/webapp`: Laravel 11 (PHP 8.5), Blade + Tailwind CSS, Chart.js, Laravel DomPDF, PhpSpreadsheet. Tidak ada layanan eksternal; inferensi berjalan di PHP.

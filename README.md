@@ -7,7 +7,7 @@
 - Pengelolaan angkatan, kurikulum (materi dan KKM per materi), dan data peserta PKPA.
 - Pencatatan dan impor penilaian peserta dari CSV atau Excel. Isian kosong dibedakan dari nilai nol.
 - Basis aturan IF-THEN per angkatan dengan versi, prioritas, sumber, dan status aktif yang dikelola staf tanpa mengubah kode (menu **Aturan Evaluasi**).
-- Mesin inferensi Forward Chaining (PHP) tanpa data latih: cocokkan fakta dengan aturan, pilih aturan terpenuhi berprioritas tertinggi, jalankan, tambahkan fakta baru, sampai kesimpulan (Lulus, Belum Lulus, Data Belum Lengkap, Evaluasi Ditunda, atau Masukan Ditolak).
+- Mesin inferensi Forward Chaining (PHP) berbasis aturan: cocokkan fakta dengan aturan, pilih aturan terpenuhi berprioritas tertinggi, jalankan, tambahkan fakta baru, sampai kesimpulan (Lulus, Belum Lulus, Data Belum Lengkap, Evaluasi Ditunda, atau Masukan Ditolak).
 - Hasil evaluasi menyimpan snapshot fakta, versi aturan, dan jejak aturan yang dijalankan (menu **Evaluasi Kelulusan**, detail peserta, Peringatan Dini, Rekapitulasi, dan KHS).
 - Laporan rekapitulasi, ekspor PDF/Excel, serta Kartu Hasil Studi (KHS) PDF.
 - Hak akses admin akademik (mengelola) dan manajemen (membaca).
@@ -65,7 +65,7 @@ composer install
 Copy-Item .env.example .env
 ```
 
-Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` pada `webapp/.env` sesuai konfigurasi MySQL Anda.
+Atur `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` pada `webapp/.env` sesuai konfigurasi MySQL Anda. Waktu aplikasi memakai WIB (`APP_TIMEZONE=Asia/Jakarta`).
 
 Kemudian buat kunci aplikasi, jalankan migrasi dan seeder, serta siapkan frontend:
 
@@ -75,6 +75,8 @@ php artisan migrate --seed
 npm install
 npm run build
 ```
+
+Instalasi bersih (`php artisan migrate:fresh --seed`) membuat 2 akun, 3 angkatan, 250 peserta beserta penilaian, kurikulum PROPINDO-V1 yang dipasang ke setiap angkatan, serta aturan Versi 2 (R1–R17) sebagai versi aktif. Belum ada hasil evaluasi; jalankan dari menu **Evaluasi Kelulusan** → **Evaluasi seluruh peserta**.
 
 Pada database yang sudah ada, `php artisan migrate` menghapus tabel model lama dan membuat tabel aturan, lalu `php artisan db:seed --class=AturanEvaluasiSeeder` membuat aturan default bagi angkatan yang belum mempunyai versi aturan.
 
@@ -106,7 +108,7 @@ Aplikasi tersedia pada <http://127.0.0.1:8000>. Port dapat diatur dengan `SIPKPA
 
 ## Menjalankan pengujian
 
-Pengujian aplikasi Laravel (termasuk unit test mesin inferensi untuk kasus uji U01–U09):
+Pengujian aplikasi Laravel (termasuk unit test mesin inferensi Versi 1 dan aturan berlapis Versi 2):
 
 ```powershell
 cd webapp
