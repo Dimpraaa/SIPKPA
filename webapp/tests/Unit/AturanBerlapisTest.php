@@ -161,4 +161,25 @@ class AturanBerlapisTest extends TestCase
         $this->assertArrayNotHasKey('hukum_acara_memenuhi', $hasil['fakta_akhir']);
         $this->assertNotContains('R17', array_column($hasil['jejak'], 'kode_aturan'));
     }
+
+    public function test_alasan_belum_lulus_menyebut_batas_kehadiran_dari_aturan_versi(): void
+    {
+        $aturan = array_map(function (array $rule): array {
+            if (in_array($rule['kode'], ['R4', 'R5'], true)) {
+                $rule['kondisi']['syarat'][0]['nilai'] = 75;
+            }
+
+            return $rule;
+        }, $this->aturan());
+
+        $hasil = $this->engine->evaluate($this->fakta(['persen_kehadiran' => 72.5]), $aturan);
+        $this->assertSame(ForwardChainingEngine::STATUS_BELUM_LULUS, $hasil['status']);
+        $this->assertStringContainsString('Kehadiran 72,5% di bawah batas 75%', $hasil['keterangan']);
+
+        $lulus = $this->engine->evaluate($this->fakta(['persen_kehadiran' => 77]), $aturan);
+        $this->assertSame(ForwardChainingEngine::STATUS_LULUS, $lulus['status']);
+
+        $bawaan = $this->engine->evaluate($this->fakta(['persen_kehadiran' => 72.5]), $this->aturan());
+        $this->assertStringContainsString('Kehadiran 72,5% di bawah batas 80%', $bawaan['keterangan']);
+    }
 }

@@ -188,6 +188,7 @@ class ForwardChainingEngine
         $jejak = [];
         $dijalankan = [];
         $keterangan = null;
+        $batasKehadiran = self::BATAS_KEHADIRAN;
         for ($siklus = 1; $siklus <= count($aturanAktif); $siklus++) {
             $terpenuhi = array_values(array_filter($aturanAktif, fn (array $rule): bool => ! isset($dijalankan[$rule['kode']]) && $this->cocok($rule['kondisi'], $fakta)));
             if ($terpenuhi === []) {
@@ -197,7 +198,8 @@ class ForwardChainingEngine
             $dijalankan[$rule['kode']] = true;
             $faktaBaru = [$rule['hasil_fakta'] => self::nilaiFakta($rule['hasil_nilai'])];
             $fakta = [...$fakta, ...$faktaBaru];
-            $keteranganAturan = $this->keterangan($rule, $fakta, $masalah, $tidakValid);
+            $batasKehadiran = self::batasKehadiranAturan($rule) ?? $batasKehadiran;
+            $keteranganAturan = $this->keterangan($rule, $fakta, $masalah, $tidakValid, $batasKehadiran);
             $jejak[] = [
                 'aturan_id' => $rule['id'] ?? null, 'kode_aturan' => $rule['kode'], 'siklus' => $siklus, 'urutan' => count($jejak) + 1,
                 'aturan_terpenuhi' => array_column($terpenuhi, 'kode'), 'fakta_baru' => $faktaBaru, 'keterangan' => $keteranganAturan,
@@ -303,8 +305,9 @@ class ForwardChainingEngine
      * @param  array<string, mixed>  $fakta
      * @param  list<string>  $masalah
      * @param  list<string>  $tidakValid
+     * @param  int|float  $batasKehadiran  Batas dari aturan kehadiran yang dijalankan, untuk teks alasan.
      */
-    private function keterangan(array $rule, array $fakta, array $masalah, array $tidakValid): string
+    private function keterangan(array $rule, array $fakta, array $masalah, array $tidakValid, int|float $batasKehadiran = self::BATAS_KEHADIRAN): string
     {
         $rincian = [];
         $rincianSyarat = false;
@@ -323,7 +326,7 @@ class ForwardChainingEngine
             }
             $komponen = self::komponenDariFakta($namaFakta);
             if ($komponen !== null && $syarat['operator'] === 'salah' && $nilai === false) {
-                $rincian[] = self::uraianKomponen($komponen, $fakta);
+                $rincian[] = self::uraianKomponen($komponen, $fakta, $batasKehadiran);
                 $rincianSyarat = true;
             }
         }
@@ -355,15 +358,35 @@ class ForwardChainingEngine
         return is_numeric($nilai) ? rtrim(rtrim(number_format((float) $nilai, 2, ',', '.'), '0'), ',') : '—';
     }
 
+    /**
+     * Angka batas kehadiran pada aturan yang menurunkan fakta kehadiran_memenuhi, mis. 75 dari "Kehadiran (%) < 75".
+     * Hanya dipakai untuk teks alasan; tidak memengaruhi pencocokan aturan.
+     *
+     * @param  array<string, mixed>  $rule
+     */
+    private static function batasKehadiranAturan(array $rule): int|float|null
+    {
+        if (($rule['hasil_fakta'] ?? null) !== 'kehadiran_memenuhi') {
+            return null;
+        }
+        foreach ($rule['kondisi']['syarat'] ?? [] as $syarat) {
+            if ($syarat['fakta'] === 'persen_kehadiran' && is_numeric($syarat['nilai'] ?? null)) {
+                return $syarat['nilai'] + 0;
+            }
+        }
+
+        return null;
+    }
+
     /** Contoh: "Hukum Acara 66,85 di bawah KKM 70". */
-    private static function uraianKomponen(string $komponen, array $fakta): string
+    private static function uraianKomponen(string $komponen, array $fakta, int|float $batasKehadiran = self::BATAS_KEHADIRAN): string
     {
         $data = self::KOMPONEN[$komponen];
         $angka = fn (mixed $nilai): string => self::angka($nilai);
         $nilai = $angka($fakta[$data['nilai']] ?? null);
 
         return $data['kkm'] === null
-            ? $data['label'].' '.$nilai.'% di bawah batas '.self::BATAS_KEHADIRAN.'%'
+            ? $data['label'].' '.$nilai.'% di bawah batas '.self::angka($batasKehadiran).'%'
             : $data['label'].' '.$nilai.' di bawah KKM '.$angka($fakta[$data['kkm']] ?? null);
     }
 
