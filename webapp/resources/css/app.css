@@ -173,20 +173,6 @@
     .chart-legend { @apply flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600; }
     .chart-legend > span { @apply inline-flex items-center gap-2; }
     .chart-swatch { @apply inline-block h-2.5 w-2.5 shrink-0; }
-    .feature-bars { @apply grid gap-4; }
-    .feature-bars > div { @apply relative grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 pb-2; }
-    .feature-bars dt { @apply text-xs leading-5 text-slate-600; }
-    .feature-bars dd { @apply text-xs font-semibold leading-5 tabular-nums; }
-    .feature-bars .feature-track { grid-column: 1 / -1; height: .375rem; background: var(--color-slate-100); }
-    .feature-track > span { display: block; height: 100%; background: var(--brand); }
-    .matrix-table { width: 100%; min-width: 23rem; }
-    .matrix-table th { @apply whitespace-normal p-3 text-xs font-medium; }
-    .matrix-table td { @apply w-[30%] border border-white p-4 text-left; }
-    .matrix-table td strong { @apply block text-2xl font-semibold tabular-nums; }
-    .matrix-table td span { @apply mt-1 block text-[10px] leading-4; }
-    .matrix-correct { @apply bg-teal-50 text-teal-900; }
-    .matrix-error { @apply bg-rose-50 text-rose-900; }
-    .matrix-key { @apply mt-3 grid gap-1 text-xs leading-5 text-slate-600; }
     .table-footer { @apply border-t px-5 py-4; border-color: var(--border); }
     .detail-score-grid { @apply grid gap-px overflow-hidden border border-slate-200 bg-slate-200 sm:grid-cols-3; border-radius: var(--radius-control); }
     .detail-score-grid > div { @apply min-w-0 bg-slate-50 p-4; }

@@ -115,28 +115,28 @@
     </div>
     <noscript><p class="dashboard-chart-error">JavaScript diperlukan untuk grafik. Angka tersedia pada rincian akademik, status aktual, dan legenda evaluasi.</p></noscript>
 
-    <section class="peserta-workspace dashboard-predictions" aria-labelledby="dashboard-evaluasi-title" data-dashboard-chart="evaluasi">
-        <div class="dashboard-section-heading dashboard-predictions-heading">
+    <section class="peserta-workspace dashboard-evaluasi-section" aria-labelledby="dashboard-evaluasi-title" data-dashboard-chart="evaluasi">
+        <div class="dashboard-section-heading dashboard-evaluasi-section-heading">
             <div>
                 <h2 id="dashboard-evaluasi-title">Hasil Evaluasi Forward Chaining</h2>
                 <p>{{ $angkatanTerpilih?->nama_angkatan ?? 'Semua angkatan' }} · Evaluasi terbaru per peserta</p>
             </div>
             <a class="peserta-import" href="{{ route('evaluasi.index', $scope) }}">Semua hasil <x-icon name="arrow-right" /></a>
         </div>
-        <div @class(['dashboard-prediction-layout', 'dashboard-prediction-layout-empty' => $ringkasan['dievaluasi'] === 0])>
+        <div @class(['dashboard-evaluasi-layout', 'dashboard-evaluasi-layout-empty' => $ringkasan['dievaluasi'] === 0])>
             @if ($ringkasan['dievaluasi'] > 0)
                 <div class="dashboard-donut-frame">
                     <p hidden data-chart-loading="evaluasi" class="chart-loading" role="status">Memuat hasil evaluasi…</p>
                     <canvas id="evaluasi-chart" role="img" aria-label="{{ $ringkasan['dievaluasi'] }} peserta sudah dievaluasi. Jumlah setiap kesimpulan tersedia pada legenda."></canvas>
                 </div>
             @endif
-            <div class="dashboard-prediction-overview">
-                <dl class="dashboard-prediction-summary">
+            <div class="dashboard-evaluasi-overview">
+                <dl class="dashboard-evaluasi-summary">
                     <div><dt>Sudah dievaluasi</dt><dd>{{ number_format($ringkasan['dievaluasi'], 0, ',', '.') }} <span>peserta</span></dd></div>
                     <div><dt>Belum dievaluasi</dt><dd>{{ number_format($ringkasan['belum_evaluasi'], 0, ',', '.') }} <span>peserta</span></dd></div>
                 </dl>
-                @if ($ringkasan['dievaluasi'] === 0)<p class="dashboard-prediction-empty">Belum ada hasil evaluasi tersimpan.</p>@endif
-                <dl class="dashboard-prediction-legend">
+                @if ($ringkasan['dievaluasi'] === 0)<p class="dashboard-evaluasi-empty">Belum ada hasil evaluasi tersimpan.</p>@endif
+                <dl class="dashboard-evaluasi-legend">
                     @foreach ($statusEvaluasi as $label => $jumlah)
                         <div>
                             <dt><span @class(['chart-swatch', match ($label) { 'Lulus' => 'bg-[#176b56]', 'Belum Lulus' => 'bg-[#a34545]', 'Data Belum Lengkap' => 'bg-[#a67529]', 'Evaluasi Ditunda' => 'bg-[#82948a]', default => 'bg-[#dce3dc]' }]) aria-hidden="true"></span>{{ $label }}</dt>
@@ -165,9 +165,9 @@
         @endif
     </section>
 
-    <details class="peserta-workspace dashboard-model-details">
+    <details class="peserta-workspace dashboard-aturan-details">
         <summary>Pengujian aturan <span>{{ $pengujian['versi'] ? $pengujian['versi'] : ($angkatanTerpilih ? 'Belum ada versi aktif' : 'Pilih angkatan untuk cakupan aturan') }}</span></summary>
-        <div class="dashboard-model-body">
+        <div class="dashboard-aturan-body">
             <p class="chart-note">Kesesuaian = kasus yang kesimpulannya (Lulus/Belum Lulus) sama dengan status aktual staf ÷ kasus yang dibandingkan. Cakupan aturan = aturan unik yang pernah dijalankan pada versi aktif ÷ seluruh aturan aktif versi tersebut.</p>
             <dl class="metric-strip my-5">
                 <div><dt>Kesesuaian</dt><dd><x-score :value="$pengujian['kesesuaian']" :percentage="true" /></dd></div>
