@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AngkatanPkpa;
 use App\Models\KurikulumPkpa;
 use App\Models\User;
+use App\Services\AcademicReportService;
 use Database\Seeders\KurikulumSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
@@ -53,11 +54,14 @@ class KurikulumTest extends TestCase
         $this->actingAs(User::factory()->create());
         $payload = $this->payload();
         $payload['materi'] = [
-            ['kelompok' => 'invalid', 'nama_materi' => '', 'jumlah_sesi' => 0, 'urutan' => 1],
-            ['kelompok' => 'dasar', 'nama_materi' => 'Materi lain', 'jumlah_sesi' => 1.5, 'urutan' => 1],
+            ['kelompok' => 'invalid', 'nama_materi' => '', 'jumlah_sesi' => 0, 'kkm' => 101, 'komponen_nilai' => 'persen_kehadiran', 'urutan' => 1],
+            ['kelompok' => 'dasar', 'nama_materi' => 'Materi lain', 'jumlah_sesi' => 1.5, 'kkm' => -1, 'urutan' => 1],
+            ['kelompok' => 'dasar', 'nama_materi' => 'Tanpa KKM', 'jumlah_sesi' => 1, 'kkm' => 70.5, 'urutan' => 2],
+            ['kelompok' => 'dasar', 'nama_materi' => 'KKM kosong', 'jumlah_sesi' => 1, 'urutan' => 3],
         ];
         $this->post('/kurikulum', $payload)->assertSessionHasErrors([
-            'materi.0.kelompok', 'materi.0.nama_materi', 'materi.0.jumlah_sesi', 'materi.1.jumlah_sesi', 'materi.1.urutan',
+            'materi.0.kelompok', 'materi.0.nama_materi', 'materi.0.jumlah_sesi', 'materi.0.kkm', 'materi.0.komponen_nilai',
+            'materi.1.jumlah_sesi', 'materi.1.urutan', 'materi.1.kkm', 'materi.2.kkm', 'materi.3.kkm',
         ]);
         $this->assertDatabaseCount('kurikulum_pkpa', 0);
         $this->post('/kurikulum', ['nama' => '', 'versi' => '', 'materi' => []])->assertSessionHasErrors(['nama', 'versi', 'materi']);
@@ -192,10 +196,46 @@ class KurikulumTest extends TestCase
         $this->assertDatabaseCount('kurikulum_pkpa', 0);
     }
 
+    public function test_admin_sets_kkm_per_material_and_curriculum_page_shows_component_kkm(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/kurikulum/create')->assertOk()->assertSee('KKM')->assertSee('Komponen nilai')->assertSee('value="70"', false);
+        $payload = $this->payload();
+        $payload['materi'] = [
+            ['kelompok' => 'dasar', 'nama_materi' => 'Kode Etik Advokat', 'jumlah_sesi' => 2, 'kkm' => 75, 'komponen_nilai' => 'nilai_kode_etik', 'urutan' => 1],
+            ['kelompok' => 'litigasi', 'nama_materi' => 'Hukum Acara Pidana', 'jumlah_sesi' => 2, 'kkm' => 80, 'komponen_nilai' => 'nilai_hukum_acara', 'urutan' => 2],
+            ['kelompok' => 'litigasi', 'nama_materi' => 'Hukum Acara Perdata', 'jumlah_sesi' => 1, 'kkm' => 65, 'komponen_nilai' => 'nilai_hukum_acara', 'urutan' => 3],
+            ['kelompok' => 'pendukung', 'nama_materi' => 'Legal Research', 'jumlah_sesi' => 1, 'kkm' => 0, 'komponen_nilai' => null, 'urutan' => 4],
+        ];
+        $this->post('/kurikulum', $payload)->assertSessionHasNoErrors();
+        $kurikulum = KurikulumPkpa::with('materi')->sole();
+        $this->assertDatabaseHas('materi_kurikulum', ['nama_materi' => 'Kode Etik Advokat', 'kkm' => 75, 'komponen_nilai' => 'nilai_kode_etik']);
+        $this->assertDatabaseHas('materi_kurikulum', ['nama_materi' => 'Legal Research', 'kkm' => 0, 'komponen_nilai' => null]);
+        $this->assertSame([
+            'persen_kehadiran' => 80, 'nilai_kode_etik' => 75, 'nilai_hukum_acara' => 75,
+            'nilai_tugas_praktik' => 70, 'nilai_keaktifan' => 70, 'nilai_simulasi_upa' => 70,
+        ], AcademicReportService::standards($kurikulum));
+        $this->get('/kurikulum/'.$kurikulum->id)->assertOk()->assertSee('KKM per komponen nilai')
+            ->assertSeeInOrder(['Kode Etik Advokat', 'Kode Etik', '2', '75'])->assertSee('asumsi simulasi');
+        $this->get('/kurikulum/'.$kurikulum->id.'/edit')->assertOk()->assertSee('value="80"', false);
+        $payload['materi'][2]['kkm'] = 66;
+        $this->put('/kurikulum/'.$kurikulum->id, $payload)->assertSessionHasNoErrors();
+        $this->assertEquals(75.33, AcademicReportService::standards($kurikulum->fresh('materi'))['nilai_hukum_acara']);
+    }
+
+    public function test_seeded_curriculum_maps_code_of_ethics_and_procedural_law_materials(): void
+    {
+        $this->seed(KurikulumSeeder::class);
+        $materi = KurikulumPkpa::with('materi')->sole()->materi;
+        $this->assertSame(['Kode Etik Advokat'], $materi->where('komponen_nilai', 'nilai_kode_etik')->pluck('nama_materi')->all());
+        $this->assertCount(10, $materi->where('komponen_nilai', 'nilai_hukum_acara'));
+        $this->assertTrue($materi->every(fn ($item): bool => $item->kkm === 70));
+    }
+
     private function payload(string $versi = 'V1'): array
     {
         return ['nama' => 'Kurikulum PKPA Propindo', 'versi' => $versi, 'materi' => [
-            ['kelompok' => 'dasar', 'nama_materi' => 'Kode Etik Advokat', 'jumlah_sesi' => 2, 'urutan' => 1],
+            ['kelompok' => 'dasar', 'nama_materi' => 'Kode Etik Advokat', 'jumlah_sesi' => 2, 'kkm' => 70, 'komponen_nilai' => 'nilai_kode_etik', 'urutan' => 1],
         ]];
     }
 

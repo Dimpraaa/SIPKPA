@@ -2,7 +2,7 @@
 
 @section('content')
     <p class="meta">Angkatan: {{ $selected?->nama_angkatan ?? 'Semua angkatan' }} · Jumlah peserta: {{ $total }} · Pencarian: {{ $filters['q'] ?? 'Semua' }}@if ($risiko) · Ambang Risiko Minimum: {{ number_format((float) ($filters['min_gagal'] ?? 0), 2, ',', '.') }}%@endif</p>
-    <p class="meta"><span class="dot"></span>Di bawah standar: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik &lt;{{ $standards['nilai_kode_etik'] }}. Prediksi menggunakan hasil terakhir setiap peserta.</p>
+    <p class="meta"><span class="dot"></span>Di bawah KKM: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan (default 70, asumsi simulasi). Prediksi menggunakan hasil terakhir setiap peserta.</p>
     <table>
         <thead>
             <tr>
@@ -16,7 +16,7 @@
                 <tr>
                     @foreach ($pdfColumns as $key => $label)
                         <td @class(['number' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata', 'probabilitas_lulus', 'probabilitas_gagal']), 'identifier' => $key === 'nomor_peserta'])>
-                            <span @class(['low' => isset($standards[$key]) && $row[$key] !== null && $row[$key] < $standards[$key]])>{{ is_float($row[$key]) ? number_format($row[$key], 2, ',', '.') : ($row[$key] ?? '—') }}</span>
+                            <span @class(['low' => isset($row['standards'][$key]) && $row[$key] !== null && $row[$key] < $row['standards'][$key]])>{{ is_float($row[$key]) ? number_format($row[$key], 2, ',', '.') : ($row[$key] ?? '—') }}</span>
                         </td>
                     @endforeach
                 </tr>

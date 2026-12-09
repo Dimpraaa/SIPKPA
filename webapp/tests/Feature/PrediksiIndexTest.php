@@ -112,7 +112,7 @@ class PrediksiIndexTest extends TestCase
         $response = $this->get(route('prediksi.index'));
 
         $response->assertOk()->assertSee('Kehadiran · Hukum Acara')
-            ->assertSee('Ikuti pembinaan KEHADIRAN (ambang simulasi 80%). Ikuti klinik Hukum Acara (ambang simulasi 70). Pertahankan kehadiran.')
+            ->assertSee('Ikuti pembinaan KEHADIRAN (ambang simulasi model 80%). Ikuti klinik Hukum Acara (ambang simulasi model 70). Pertahankan kehadiran.')
             ->assertSee('Nilai 70 adalah asumsi pemodelan; kehadiran 80% belum diverifikasi sebagai aturan internal resmi.')
             ->assertDontSee('standar minimal');
         $document = new DOMDocument;

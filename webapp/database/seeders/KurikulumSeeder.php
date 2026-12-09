@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\KurikulumPkpa;
+use App\Models\MateriKurikulum;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +44,12 @@ class KurikulumSeeder extends Seeder
             foreach ($materi as $index => [$kelompok, $nama, $sesi]) {
                 $kurikulum->materi()->create([
                     'kelompok' => $kelompok, 'nama_materi' => $nama,
-                    'jumlah_sesi' => $sesi, 'urutan' => $index + 1,
+                    'jumlah_sesi' => $sesi, 'kkm' => MateriKurikulum::KKM_DEFAULT, 'urutan' => $index + 1,
+                    'komponen_nilai' => match (true) {
+                        $nama === 'Kode Etik Advokat' => 'nilai_kode_etik',
+                        $kelompok === 'litigasi' => 'nilai_hukum_acara',
+                        default => null,
+                    },
                 ]);
             }
         });

@@ -7,7 +7,7 @@ use App\Models\PenilaianPkpa;
 class RadarChartService
 {
     /** @param list<float> $values
-     * @param  list<int>  $standards
+     * @param  list<int|float>  $standards
      */
     public function pngDataUri(array $values, array $standards): string
     {

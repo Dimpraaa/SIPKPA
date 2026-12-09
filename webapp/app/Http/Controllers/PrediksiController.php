@@ -55,7 +55,7 @@ class PrediksiController extends Controller
             }
         }
 
-        return ['focus' => $focus, 'text' => str_ireplace('standar minimal', 'ambang simulasi', $recommendation)];
+        return ['focus' => $focus, 'text' => str_ireplace('standar minimal', 'ambang simulasi model', $recommendation)];
     }
 
     public function individual(Request $request, PesertaPkpa $peserta, RandomForestService $service): RedirectResponse

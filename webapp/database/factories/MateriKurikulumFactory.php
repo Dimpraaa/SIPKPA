@@ -23,6 +23,8 @@ class MateriKurikulumFactory extends Factory
             'kelompok' => 'dasar',
             'nama_materi' => 'Kode Etik Advokat',
             'jumlah_sesi' => 2,
+            'kkm' => 70,
+            'komponen_nilai' => 'nilai_kode_etik',
             'urutan' => 1,
         ];
     }

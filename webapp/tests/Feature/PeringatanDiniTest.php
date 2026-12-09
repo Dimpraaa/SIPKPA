@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
 use App\Models\HasilPrediksi;
+use App\Models\KurikulumPkpa;
+use App\Models\MateriKurikulum;
 use App\Models\ModelMl;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
@@ -41,7 +43,7 @@ class PeringatanDiniTest extends TestCase
             ->assertSee('Prediksi Random Forest terbaru')->assertSee('Indikator penilaian terkini')
             ->assertSee('12,75%')->assertSee('87,25%')->assertSee('bukan kepastian kelulusan')
             ->assertSee('Nilai telah diperbarui. Jalankan ulang prediksi untuk memperbarui rekomendasi.')
-            ->assertSee('Pembinaan Hukum Acara (ambang evaluasi simulasi 70). <script>alert(1)</script>')
+            ->assertSee('Pembinaan Hukum Acara (ambang simulasi model 70). <script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false)->assertDontSee('standar minimal')
             ->assertSee('ketentuan sertifikat PKPA PERADI')->assertSee('belum diverifikasi');
         foreach (['Kehadiran', 'Kode Etik', 'Hukum Acara', 'Tugas Praktik', 'Keaktifan', 'Simulasi UPA'] as $label) {
@@ -52,6 +54,46 @@ class PeringatanDiniTest extends TestCase
         $this->assertSame('Lulus', $row['status_aktual']);
         $this->assertSame('Berisiko Tidak Lulus', $row['status_prediksi']);
         $this->assertSame($recommendation, $prediction->fresh()->rekomendasi_tindak_lanjut);
+    }
+
+    public function test_indicators_detail_and_excel_use_kkm_from_each_cohort_curriculum(): void
+    {
+        $user = User::factory()->create(['role' => 'manajemen']);
+        $this->actingAs($user);
+        $kurikulum = KurikulumPkpa::factory()->create();
+        MateriKurikulum::factory()->for($kurikulum, 'kurikulum')->create(['kkm' => 75, 'komponen_nilai' => 'nilai_kode_etik']);
+        MateriKurikulum::factory()->for($kurikulum, 'kurikulum')->create([
+            'kelompok' => 'litigasi', 'nama_materi' => 'Hukum Acara Pidana', 'urutan' => 2, 'kkm' => 60, 'komponen_nilai' => 'nilai_hukum_acara',
+        ]);
+        $strict = AngkatanPkpa::factory()->create(['kurikulum_id' => $kurikulum->id]);
+        $nilaiKurikulum = ['persen_kehadiran' => 90, 'nilai_kode_etik' => 72, 'nilai_hukum_acara' => 65,
+            'nilai_tugas_praktik' => 80, 'nilai_keaktifan' => 80, 'nilai_simulasi_upa' => 80];
+        $withCurriculum = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->for($strict, 'angkatan')->state(['nama_lengkap' => 'A Dengan Kurikulum']), 'peserta')->create($nilaiKurikulum);
+        $withoutCurriculum = PenilaianPkpa::factory()->for(PesertaPkpa::factory()->state(['nama_lengkap' => 'B Tanpa Kurikulum']), 'peserta')->create($nilaiKurikulum);
+        foreach ([$withCurriculum, $withoutCurriculum] as $nilai) {
+            HasilPrediksi::factory()->for($nilai, 'penilaian')->create(['status_prediksi' => 'Berisiko Tidak Lulus']);
+        }
+
+        $rows = $this->get(route('laporan.berisiko'))->assertOk()->assertSee('KKM: ')->assertSee('Di bawah KKM')->viewData('rows');
+
+        $this->assertSame(['nilai_kode_etik'], $rows[0]['indikator']);
+        $this->assertSame(['nilai_hukum_acara'], $rows[1]['indikator']);
+        $this->assertSame(75, $rows[0]['standards']['nilai_kode_etik']);
+        $this->assertSame(70, $rows[1]['standards']['nilai_kode_etik']);
+        $detail = $this->get(route('peserta.show', $withCurriculum->peserta_id))->assertOk();
+        $this->assertSame([80, 75, 60, 70, 70, 70], $detail->viewData('radarData')['standards']);
+        $export = $this->get(route('laporan.berisiko.export', ['format' => 'excel']));
+        $file = UploadedFile::fake()->createWithContent('kkm.xlsx', $export->streamedContent());
+        $book = IOFactory::load($file->getRealPath());
+        try {
+            $sheet = $book->getActiveSheet();
+            $this->assertTrue($sheet->getStyle('F2')->getFont()->getBold());
+            $this->assertFalse($sheet->getStyle('G2')->getFont()->getBold());
+            $this->assertFalse($sheet->getStyle('F3')->getFont()->getBold());
+            $this->assertTrue($sheet->getStyle('G3')->getFont()->getBold());
+        } finally {
+            $book->disconnectWorksheets();
+        }
     }
 
     public function test_model_membership_is_not_replaced_by_current_rule_indicators(): void
@@ -66,7 +108,7 @@ class PeringatanDiniTest extends TestCase
 
         $response = $this->get(route('laporan.berisiko'));
 
-        $response->assertOk()->assertSee('Tidak ada nilai di bawah ambang');
+        $response->assertOk()->assertSee('Tidak ada nilai di bawah KKM');
         $this->assertSame([$high->peserta_id], array_column($response->viewData('rows'), 'id'));
         $this->assertSame([], $response->viewData('rows')[0]['indikator']);
     }

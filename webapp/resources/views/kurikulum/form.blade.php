@@ -1,4 +1,4 @@
-<x-layout :title="$kurikulum->exists ? 'Ubah Kurikulum' : 'Tambah Kurikulum'" description="Susun kelompok, urutan materi, dan jumlah sesi dalam satu versi kurikulum.">
+<x-layout :title="$kurikulum->exists ? 'Ubah Kurikulum' : 'Tambah Kurikulum'" description="Susun kelompok, urutan materi, jumlah sesi, dan KKM dalam satu versi kurikulum.">
     <x-slot:actions><a class="btn-secondary" href="{{ route('kurikulum.index') }}"><x-icon name="chevron-left" /> Daftar kurikulum</a></x-slot:actions>
     <form data-kurikulum-form method="POST" action="{{ $kurikulum->exists ? route('kurikulum.update', $kurikulum) : route('kurikulum.store') }}" class="panel form-section p-6 sm:p-8">
         @csrf
@@ -17,13 +17,14 @@
                 $inputMateri = old('materi', $materi);
                 $barisMateri = is_array($inputMateri) ? array_slice(array_values(array_filter($inputMateri, 'is_array')), 0, 100) : [];
             @endphp
-            @foreach ($barisMateri ?: [['kelompok' => 'dasar', 'jumlah_sesi' => 1, 'urutan' => 1]] as $index => $baris)
+            @foreach ($barisMateri ?: [['kelompok' => 'dasar', 'jumlah_sesi' => 1, 'kkm' => \App\Models\MateriKurikulum::KKM_DEFAULT, 'urutan' => 1]] as $index => $baris)
                 <x-materi-form-row :index="$index" :materi="$baris" :kelompok="$kelompok" />
             @endforeach
         </div>
         <button type="button" data-materi-add class="btn-secondary mt-5"><x-icon name="plus" /> Tambah materi</button>
         <p data-materi-status class="sr-only" role="status" aria-live="polite"></p>
         <p class="mt-3 text-xs text-slate-500">Maksimal 100 materi. Jumlah sesi menyatakan cakupan pembelajaran, bukan bobot penilaian.</p>
+        <p id="materi-komponen-help" class="mt-1 text-xs text-slate-500">KKM (0–100, default 70) berlaku untuk komponen nilai yang dipetakan. Bila beberapa materi memetakan ke komponen yang sama, KKM komponen dihitung dari rata-rata KKM berbobot jumlah sesi. Angka default merupakan asumsi simulasi.</p>
         <div class="form-actions mt-8">
             <button type="submit" class="btn">Simpan kurikulum</button>
             <a class="btn-secondary" href="{{ route('kurikulum.index') }}">Batal</a>

@@ -79,11 +79,11 @@ class PesertaController extends Controller
 
     public function show(PesertaPkpa $peserta, AcademicReportService $reports): View
     {
-        $peserta->load(['angkatan', 'penilaian', 'prediksiTerbaru.modelMl']);
+        $peserta->load(['angkatan.kurikulum.materi', 'penilaian', 'prediksiTerbaru.modelMl']);
 
         return view('peserta.show', [
             'peserta' => $peserta, 'features' => PenilaianPkpa::FEATURE_LABELS,
-            'standards' => AcademicReportService::standards(), 'radarData' => $reports->radarData($peserta),
+            'standards' => AcademicReportService::standardsFor($peserta), 'radarData' => $reports->radarData($peserta),
             'riwayat' => $peserta->hasilPrediksi()->with(['modelMl', 'prediktor'])->orderByDesc('tanggal_prediksi')->orderByDesc('id')->paginate(10),
         ]);
     }

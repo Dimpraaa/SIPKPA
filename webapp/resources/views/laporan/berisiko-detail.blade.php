@@ -11,26 +11,26 @@
         <p id="peringatan-detail-description-{{ $row['id'] }}" class="text-sm leading-6 text-slate-600">Indikator penilaian, prediksi model, dan status kelulusan aktual merupakan tiga informasi yang berbeda.</p>
         <section aria-labelledby="peringatan-grades-{{ $row['id'] }}">
             <h3 id="peringatan-grades-{{ $row['id'] }}" class="prediksi-detail-heading">Indikator penilaian terkini</h3>
-            <p class="mt-2 text-xs leading-5 text-slate-600">Ambang evaluasi simulasi digunakan untuk meninjau nilai, bukan menetapkan peserta pasti gagal.</p>
+            <p class="mt-2 text-xs leading-5 text-slate-600">KKM kurikulum angkatan dan minimum kehadiran digunakan untuk meninjau nilai, bukan menetapkan peserta pasti gagal.</p>
             <dl class="prediksi-detail-features">
                 @foreach ($features as $key => $label)
                     <div>
                         <dt>{{ $label }}</dt>
                         <dd>
                             <span class="font-semibold tabular-nums"><x-score :value="$row[$key]" :percentage="$key === 'persen_kehadiran'" /></span>
-                            <span class="peringatan-threshold">Ambang simulasi: <x-score :value="$standards[$key]" :percentage="$key === 'persen_kehadiran'" /></span>
+                            <span class="peringatan-threshold">{{ $key === 'persen_kehadiran' ? 'Minimum' : 'KKM' }}: <x-score :value="$row['standards'][$key]" :percentage="$key === 'persen_kehadiran'" /></span>
                             @if ($row[$key] === null)
                                 <span class="peringatan-condition">Nilai belum tersedia</span>
                             @elseif (in_array($key, $row['indikator'], true))
-                                <span class="peringatan-condition peringatan-below">Di bawah ambang</span>
+                                <span class="peringatan-condition peringatan-below">{{ $key === 'persen_kehadiran' ? 'Di bawah minimum' : 'Di bawah KKM' }}</span>
                             @else
-                                <span class="peringatan-condition">Tidak di bawah ambang</span>
+                                <span class="peringatan-condition">{{ $key === 'persen_kehadiran' ? 'Memenuhi minimum' : 'Memenuhi KKM' }}</span>
                             @endif
                         </dd>
                     </div>
                 @endforeach
             </dl>
-            <p class="mt-4 text-xs leading-5 text-slate-600">Nilai akademik {{ $standards['nilai_kode_etik'] }} adalah asumsi pemodelan. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
+            <p class="mt-4 text-xs leading-5 text-slate-600">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $row['standards']['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
         </section>
         <section aria-labelledby="peringatan-model-{{ $row['id'] }}">
             <h3 id="peringatan-model-{{ $row['id'] }}" class="prediksi-detail-heading">Prediksi Random Forest terbaru</h3>

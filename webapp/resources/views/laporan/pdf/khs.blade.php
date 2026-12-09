@@ -23,13 +23,13 @@
             <td style="width:52%;padding:0"><img src="{{ $radarImage }}" alt="Radar penilaian peserta" style="width:290px;height:215px"></td>
             <td style="padding:0">
                 <table>
-                    <thead><tr><th>Komponen</th><th class="number">Nilai</th><th class="number">Standar</th></tr></thead>
+                    <thead><tr><th>Komponen</th><th class="number">Nilai</th><th class="number">KKM</th></tr></thead>
                     <tbody>
                         @foreach ($features as $key => $label)
                             <tr>
                                 <td>{{ $label }}</td>
                                 <td class="number"><span @class(['low' => $row[$key] < $standards[$key]])>{{ number_format($row[$key], 2, ',', '.') }}</span></td>
-                                <td class="number">{{ $standards[$key] }}</td>
+                                <td class="number">{{ $standards[$key] }}{{ $key === 'persen_kehadiran' ? '%' : '' }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -39,7 +39,7 @@
             </td>
         </tr>
     </table>
-    <p><span class="dot"></span>Nilai berwarna merah berada di bawah ambang evaluasi simulasi.</p>
+    <p><span class="dot"></span>Nilai berwarna merah berada di bawah KKM kurikulum angkatan (kehadiran: minimum {{ $standards['persen_kehadiran'] }}%). KKM default 70 merupakan asumsi simulasi.</p>
     <p><strong>Status aktual: {{ $peserta->penilaian->status_aktual }}</strong></p>
 
     <h3>Evaluasi prediksi kelulusan</h3>

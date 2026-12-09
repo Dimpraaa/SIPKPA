@@ -1,4 +1,4 @@
-<x-layout title="Kurikulum PKPA" description="Kelola versi kurikulum, kelompok materi, dan jumlah sesi pembelajaran.">
+<x-layout title="Kurikulum PKPA" description="Kelola versi kurikulum, kelompok materi, jumlah sesi, dan KKM tiap materi.">
     @if (auth()->user()->role === 'admin_akademik')
         <x-slot:actions><a class="btn" href="{{ route('kurikulum.create') }}"><x-icon name="plus" /> Tambah kurikulum</a></x-slot:actions>
     @endif

@@ -21,9 +21,9 @@ class LaporanPesertaController extends Controller
     {
         $data = $this->data($request, true);
         $data['features'] = array_map(fn (string $label): string => str_replace(' (%)', '', $label), PenilaianPkpa::FEATURE_LABELS);
-        $data['rows'] = array_map(function (array $row) use ($data): array {
-            $row['indikator'] = array_keys(array_filter($data['standards'], fn (int $minimum, string $key): bool => $row[$key] !== null && $row[$key] < $minimum, ARRAY_FILTER_USE_BOTH));
-            $row['rekomendasi_tampilan'] = $row['rekomendasi'] !== null ? str_ireplace('standar minimal', 'ambang evaluasi simulasi', $row['rekomendasi']) : null;
+        $data['rows'] = array_map(function (array $row): array {
+            $row['indikator'] = array_keys(array_filter($row['standards'], fn (int|float $minimum, string $key): bool => $row[$key] !== null && $row[$key] < $minimum, ARRAY_FILTER_USE_BOTH));
+            $row['rekomendasi_tampilan'] = $row['rekomendasi'] !== null ? str_ireplace('standar minimal', 'ambang simulasi model', $row['rekomendasi']) : null;
 
             return $row;
         }, $data['rows']);
@@ -93,7 +93,7 @@ class LaporanPesertaController extends Controller
             'min_gagal' => ['nullable', 'numeric', 'between:0,100'],
             ...($risiko ? ['urutan' => ['nullable', 'in:nama,estimasi_tertinggi']] : []),
         ]);
-        $angkatan = AngkatanPkpa::orderByDesc('tanggal_mulai')->orderByDesc('id')->get();
+        $angkatan = AngkatanPkpa::with('kurikulum.materi')->orderByDesc('tanggal_mulai')->orderByDesc('id')->get();
         $selected = isset($filters['angkatan_id']) ? $angkatan->firstWhere('id', (int) $filters['angkatan_id']) : ($risiko ? null : $angkatan->first());
         $filters['angkatan_id'] = $selected?->id;
         $query = $this->reports->participants($filters, $risiko);
@@ -121,7 +121,7 @@ class LaporanPesertaController extends Controller
             'angkatan' => $angkatan, 'selected' => $selected, 'filters' => $filters,
             'rows' => $rows, 'columns' => $columns, 'pdfColumns' => $pdfColumns,
             'pagination' => $pagination, 'total' => $pagination?->total() ?? count($rows),
-            'standards' => AcademicReportService::standards(),
+            'standards' => AcademicReportService::standards($selected?->kurikulum),
             'printedAt' => now(), 'printedBy' => $request->user()->nama_lengkap,
         ];
     }

@@ -71,7 +71,7 @@
         <p class="text-sm text-slate-500"><strong class="text-slate-900 tabular-nums">{{ $total }}</strong> peserta · {{ $selected?->nama_angkatan ?? 'Semua angkatan' }}</p>
         <p class="inline-flex items-center gap-2 text-xs text-slate-500">
             <span class="h-2 w-2 shrink-0 rounded-full bg-red-600" aria-hidden="true"></span>
-            Di bawah ambang simulasi: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik &lt;{{ $standards['nilai_kode_etik'] }}
+            Di bawah KKM: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan
         </p>
     </div>
 
@@ -123,7 +123,7 @@
                                     @elseif (in_array($key, ['status_aktual', 'status_prediksi']))
                                         <x-status :value="$row[$key]" />
                                     @elseif (isset($standards[$key]) || in_array($key, ['nilai_akhir_rata', 'probabilitas_lulus', 'probabilitas_gagal']))
-                                        <x-score :value="$row[$key]" :minimum="$standards[$key] ?? null" :percentage="in_array($key, ['persen_kehadiran', 'probabilitas_lulus', 'probabilitas_gagal'])" />
+                                        <x-score :value="$row[$key]" :minimum="$row['standards'][$key] ?? null" :percentage="in_array($key, ['persen_kehadiran', 'probabilitas_lulus', 'probabilitas_gagal'])" />
                                     @else
                                         {{ $row[$key] ?? '—' }}
                                     @endif
@@ -142,5 +142,5 @@
         <div class="table-footer">{{ $pagination->onEachSide(1)->links() }}</div>
     </div>
     <p class="mt-5 text-xs leading-relaxed text-slate-500">Unduhan mencakup seluruh peserta sesuai filter. Laporan menggunakan nilai terkini dan prediksi terakhir setiap peserta.</p>
-    <p class="chart-note mt-2">Nilai {{ $standards['nilai_kode_etik'] }} adalah asumsi pemodelan. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Estimasi model bukan jaminan kelulusan.</p>
+    <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Estimasi model bukan jaminan kelulusan.</p>
 </x-layout>

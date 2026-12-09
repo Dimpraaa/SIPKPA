@@ -86,8 +86,8 @@
 
     <section class="panel mt-6 p-6" aria-labelledby="radar-title">
         <h2 id="radar-title" class="text-lg font-bold">Penguasaan komponen PKPA</h2>
-        <p class="mt-2 text-xs leading-6 text-slate-600">Perbandingan enam komponen pada rentang 0–100. Kehadiran menggunakan persen; komponen akademik menggunakan nilai. Garis putus-putus menunjukkan ambang evaluasi simulasi.</p>
-        <p class="chart-note mt-2">Nilai {{ $standards['nilai_kode_etik'] }} adalah asumsi pemodelan. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
+        <p class="mt-2 text-xs leading-6 text-slate-600">Perbandingan enam komponen pada rentang 0–100. Kehadiran menggunakan persen; komponen akademik menggunakan nilai. Garis putus-putus menunjukkan KKM kurikulum angkatan dan minimum kehadiran.</p>
+        <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan; angka default merupakan asumsi simulasi). Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan PERADI; penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi.</p>
         @if ($radarData)
             <div class="chart-frame mx-auto mt-5 h-80 max-w-2xl sm:h-96"><p hidden data-chart-loading="radar" class="chart-loading" role="status">Memuat visualisasi komponen…</p><canvas id="participant-radar" role="img" aria-label="Radar enam komponen penilaian. Nilai lengkap tersedia pada komponen penilaian peserta di atas."></canvas></div>
             <p data-radar-error hidden role="status" class="chart-error mt-4">Grafik belum dapat ditampilkan. Nilai lengkap tetap tersedia pada komponen penilaian di atas.</p>

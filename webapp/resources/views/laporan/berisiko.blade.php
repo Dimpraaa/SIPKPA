@@ -12,10 +12,10 @@
 
     <div class="peringatan-context">
         <p class="eyebrow mb-2">Dasar tindak lanjut</p>
-        <p>Daftar mengikuti prediksi terbaru <strong>Berisiko Tidak Lulus</strong>. Indikator menandai nilai terkini di bawah ambang evaluasi simulasi; keduanya bukan keputusan kelulusan resmi.</p>
+        <p>Daftar mengikuti prediksi terbaru <strong>Berisiko Tidak Lulus</strong>. Indikator menandai nilai terkini di bawah KKM kurikulum angkatan atau minimum kehadiran; keduanya bukan keputusan kelulusan resmi.</p>
         <details>
-            <summary>Dasar pemantauan dan ambang simulasi</summary>
-            <p>Nilai akademik {{ $standards['nilai_kode_etik'] }} merupakan asumsi pemodelan. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI, tetapi penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Indikator dihitung dari nilai terkini, sedangkan prediksi dan rekomendasi berasal dari hasil terakhir yang tersimpan.</p>
+            <summary>Dasar pemantauan, KKM, dan minimum kehadiran</summary>
+            <p>KKM komponen akademik diatur per materi di halaman Kurikulum dan mengikuti kurikulum tiap angkatan; komponen tanpa materi terpetakan memakai KKM default 70 yang merupakan asumsi simulasi. Kehadiran {{ $standards['persen_kehadiran'] }}% memiliki rujukan pada ketentuan sertifikat PKPA PERADI, tetapi penerapannya sebagai aturan internal Advokat Propindo belum diverifikasi. Indikator dihitung dari nilai terkini, sedangkan prediksi dan rekomendasi berasal dari hasil terakhir yang tersimpan.</p>
         </details>
     </div>
 
@@ -83,15 +83,15 @@
                                 <td class="peringatan-cohort">{{ $row['angkatan'] }}</td>
                                 <td class="peringatan-indicators">
                                     @if ($row['indikator'])
-                                        <p class="mb-2 text-[10px] font-semibold text-amber-900">{{ count($row['indikator']) }} komponen di bawah ambang</p>
-                                        <ul aria-label="Nilai di bawah ambang evaluasi simulasi">
+                                        <p class="mb-2 text-[10px] font-semibold text-amber-900">{{ count($row['indikator']) }} komponen di bawah KKM/minimum</p>
+                                        <ul aria-label="Nilai di bawah KKM atau minimum kehadiran">
                                             @foreach (array_slice($row['indikator'], 0, 2) as $key)
                                                 <li><span>{{ $features[$key] }}</span><span class="font-medium tabular-nums"><x-score :value="$row[$key]" :percentage="$key === 'persen_kehadiran'" /></span></li>
                                             @endforeach
                                         </ul>
                                         @if (count($row['indikator']) > 2)<p class="mt-1 text-xs text-slate-600">+{{ count($row['indikator']) - 2 }} indikator lainnya di detail</p>@endif
                                     @else
-                                        <p class="text-xs leading-5 text-slate-600">{{ $row['persen_kehadiran'] === null ? 'Penilaian belum tersedia' : 'Tidak ada nilai di bawah ambang' }}</p>
+                                        <p class="text-xs leading-5 text-slate-600">{{ $row['persen_kehadiran'] === null ? 'Penilaian belum tersedia' : 'Tidak ada nilai di bawah KKM' }}</p>
                                     @endif
                                 </td>
                                 <td class="text-right font-medium tabular-nums"><x-score :value="$row['nilai_akhir_rata']" /></td>

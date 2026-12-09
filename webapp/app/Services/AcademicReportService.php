@@ -2,17 +2,48 @@
 
 namespace App\Services;
 
+use App\Models\KurikulumPkpa;
+use App\Models\MateriKurikulum;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 class AcademicReportService
 {
-    /** @return array<string, int> */
-    public static function standards(): array
+    public const KEHADIRAN_MINIMUM = 80;
+
+    /**
+     * KKM per komponen nilai. Kehadiran memakai ambang terpisah (80%). Komponen akademik memakai
+     * KKM materi kurikulum yang dipetakan ke komponen tersebut; bila beberapa materi memetakan ke
+     * komponen yang sama, KKM komponen adalah rata-rata KKM materi berbobot jumlah sesi. Komponen
+     * tanpa materi terpetakan (atau tanpa kurikulum) memakai KKM default 70 (asumsi simulasi).
+     *
+     * @return array<string, int|float>
+     */
+    public static function standards(?KurikulumPkpa $kurikulum = null): array
     {
-        return ['persen_kehadiran' => 80, ...array_fill_keys(array_slice(array_keys(PenilaianPkpa::FEATURE_LABELS), 1), 70)];
+        $standards = ['persen_kehadiran' => self::KEHADIRAN_MINIMUM, ...array_fill_keys(array_keys(MateriKurikulum::KOMPONEN_NILAI), MateriKurikulum::KKM_DEFAULT)];
+        if ($kurikulum === null) {
+            return $standards;
+        }
+        foreach ($kurikulum->materi->whereNotNull('komponen_nilai')->groupBy('komponen_nilai') as $komponen => $materi) {
+            if (! array_key_exists($komponen, $standards)) {
+                continue;
+            }
+            $sesi = $materi->sum('jumlah_sesi');
+            $kkm = $sesi > 0 ? $materi->sum(fn (MateriKurikulum $item): int => $item->kkm * $item->jumlah_sesi) / $sesi : $materi->avg('kkm');
+            $standards[$komponen] = fmod($kkm, 1.0) === 0.0 ? (int) $kkm : round($kkm, 2);
+        }
+
+        return $standards;
+    }
+
+    /** @return array<string, int|float> */
+    public static function standardsFor(PesertaPkpa $peserta): array
+    {
+        return self::standards($peserta->angkatan?->kurikulum);
     }
 
     /** @param array<string, mixed> $filters
@@ -20,7 +51,7 @@ class AcademicReportService
      */
     public function participants(array $filters, bool $risiko): Builder
     {
-        return PesertaPkpa::with(['angkatan', 'penilaian', 'prediksiTerbaru.modelMl'])
+        return PesertaPkpa::with(['angkatan.kurikulum.materi', 'penilaian', 'prediksiTerbaru.modelMl'])
             ->when($filters['angkatan_id'] ?? null, fn (Builder $query, int $id): Builder => $query->where('angkatan_id', $id))
             ->when($filters['q'] ?? null, fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search): void {
                 $query->where('nama_lengkap', 'like', '%'.$search.'%')->orWhere('nomor_peserta', 'like', '%'.$search.'%');
@@ -48,8 +79,13 @@ class AcademicReportService
      */
     public function rows(Collection $participants, int $offset = 0): array
     {
-        return $participants->values()->map(function (PesertaPkpa $peserta, int $index) use ($offset): array {
+        EloquentCollection::make($participants->values()->all())->loadMissing('angkatan.kurikulum.materi');
+        $standards = [];
+
+        return $participants->values()->map(function (PesertaPkpa $peserta, int $index) use ($offset, &$standards): array {
             $nilai = $peserta->penilaian;
+            $kurikulumId = $peserta->angkatan->kurikulum_id ?? 0;
+            $standards[$kurikulumId] ??= self::standardsFor($peserta);
             $prediksi = $peserta->prediksiTerbaru;
             $row = [
                 'id' => $peserta->id, 'no' => $offset + $index + 1, 'nomor_peserta' => $peserta->nomor_peserta,
@@ -69,11 +105,12 @@ class AcademicReportService
                 'tanggal_prediksi' => $prediksi?->tanggal_prediksi->format('d/m/Y H:i'),
                 'rekomendasi' => $prediksi?->rekomendasi_tindak_lanjut,
                 'nilai_diperbarui' => $nilai && $prediksi && $nilai->updated_at->greaterThan($prediksi->tanggal_prediksi),
+                'standards' => $standards[$kurikulumId],
             ];
         })->all();
     }
 
-    /** @return array{labels: list<string>, values: list<float>, standards: list<int>}|null */
+    /** @return array{labels: list<string>, values: list<float>, standards: list<int|float>}|null */
     public function radarData(PesertaPkpa $peserta): ?array
     {
         if (! $peserta->penilaian) {
@@ -83,7 +120,7 @@ class AcademicReportService
         return [
             'labels' => array_values(PenilaianPkpa::FEATURE_LABELS),
             'values' => array_map(fn (string $feature): float => (float) $peserta->penilaian->{$feature}, array_keys(PenilaianPkpa::FEATURE_LABELS)),
-            'standards' => array_values(self::standards()),
+            'standards' => array_values(self::standardsFor($peserta)),
         ];
     }
 }

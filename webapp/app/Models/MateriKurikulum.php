@@ -19,13 +19,26 @@ class MateriKurikulum extends Model
         'pendukung' => 'Materi Pendukung',
     ];
 
+    public const KKM_DEFAULT = 70;
+
+    /** Komponen nilai peserta yang dapat dipetakan dari materi (kehadiran tetap ambang terpisah). */
+    public const KOMPONEN_NILAI = [
+        'nilai_kode_etik' => 'Kode Etik',
+        'nilai_hukum_acara' => 'Hukum Acara',
+        'nilai_tugas_praktik' => 'Tugas Praktik',
+        'nilai_keaktifan' => 'Keaktifan',
+        'nilai_simulasi_upa' => 'Simulasi UPA',
+    ];
+
     protected $table = 'materi_kurikulum';
 
-    protected $fillable = ['kelompok', 'nama_materi', 'jumlah_sesi', 'urutan'];
+    protected $attributes = ['kkm' => self::KKM_DEFAULT];
+
+    protected $fillable = ['kelompok', 'nama_materi', 'jumlah_sesi', 'kkm', 'komponen_nilai', 'urutan'];
 
     protected function casts(): array
     {
-        return ['jumlah_sesi' => 'integer', 'urutan' => 'integer'];
+        return ['jumlah_sesi' => 'integer', 'kkm' => 'integer', 'urutan' => 'integer'];
     }
 
     public function kurikulum(): BelongsTo

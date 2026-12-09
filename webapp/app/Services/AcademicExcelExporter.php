@@ -15,7 +15,7 @@ class AcademicExcelExporter
 {
     /** @param array<string, string> $columns
      * @param  list<array<string, mixed>>  $rows
-     * @param  array<string, int>  $standards
+     * @param  array<string, int|float>  $standards
      */
     public function download(string $filename, string $title, array $columns, array $rows, array $standards): StreamedResponse
     {
@@ -37,7 +37,8 @@ class AcademicExcelExporter
                         } else {
                             $sheet->setCellValueExplicit($cell, $value ?? '—', DataType::TYPE_STRING);
                         }
-                        if (isset($standards[$key]) && $value !== null && $value < $standards[$key]) {
+                        $minimum = $row['standards'][$key] ?? $standards[$key] ?? null;
+                        if ($minimum !== null && $value !== null && $value < $minimum) {
                             $sheet->getStyle($cell)->applyFromArray([
                                 'font' => ['color' => ['rgb' => 'B91C1C'], 'bold' => true],
                             ]);

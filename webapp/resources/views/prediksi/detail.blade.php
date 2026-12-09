@@ -42,7 +42,7 @@
                 <p class="mt-3 text-xs leading-5 text-slate-600">Fokus dalam rekomendasi: {{ implode(' · ', $recommendation['focus']) }}.</p>
             @endif
             <p class="prediksi-recommendation">{{ $recommendation['text'] }}</p>
-            <p class="mt-3 text-xs leading-5 text-slate-600">Angka ambang dalam rekomendasi merupakan asumsi simulasi pemodelan, bukan standar resmi Advokat Propindo. Nilai 70 adalah asumsi pemodelan; kehadiran 80% belum diverifikasi sebagai aturan internal resmi.</p>
+            <p class="mt-3 text-xs leading-5 text-slate-600">Angka ambang dalam rekomendasi berasal dari model (asumsi simulasi), bukan KKM kurikulum angkatan atau standar resmi Advokat Propindo. Nilai 70 adalah asumsi pemodelan; kehadiran 80% belum diverifikasi sebagai aturan internal resmi.</p>
         </section>
     </div>
     <div class="prediksi-dialog-footer">
