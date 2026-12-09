@@ -2,7 +2,7 @@
 
 @section('content')
     <p class="meta">Angkatan: {{ $selected?->nama_angkatan ?? 'Semua angkatan' }} · Jumlah peserta: {{ $total }} · Pencarian: {{ $filters['q'] ?? 'Semua' }}@if ($risiko && ! empty($filters['status'])) · Hasil evaluasi: {{ $filters['status'] }}@endif</p>
-    <p class="meta"><span class="dot"></span>Di bawah KKM: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan (default 70 bila materi belum dipetakan). Hasil evaluasi Forward Chaining menggunakan evaluasi terakhir setiap peserta.</p>
+    <p class="meta"><span class="dot"></span>Di bawah batas: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan (default 70 bila materi belum dipetakan). Hasil evaluasi Forward Chaining menggunakan evaluasi terakhir setiap peserta.</p>
     <table>
         <thead>
             <tr>

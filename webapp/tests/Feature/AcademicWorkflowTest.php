@@ -39,6 +39,15 @@ class AcademicWorkflowTest extends TestCase
             ->assertSessionHasErrors(['tanggal_selesai' => 'Tanggal selesai harus sama dengan atau setelah Tanggal mulai.']);
     }
 
+    public function test_cohort_dates_use_indonesian_month_names(): void
+    {
+        $angkatan = AngkatanPkpa::factory()->create(['tanggal_mulai' => '2026-10-03', 'tanggal_selesai' => '2026-12-20']);
+
+        $this->actingAs(User::factory()->create())->get(route('angkatan.index'))
+            ->assertOk()->assertSee('03 Okt 2026')->assertSee('20 Des 2026')->assertDontSee('03 Oct 2026')->assertDontSee('20 Dec 2026');
+        $this->get(route('angkatan.show', $angkatan))->assertOk()->assertSee('03 Okt 2026 – 20 Des 2026');
+    }
+
     public function test_participant_crud_calculates_average_server_side_and_escapes_names(): void
     {
         $this->actingAs(User::factory()->create());

@@ -23,7 +23,7 @@ class DashboardVisualizationTest extends TestCase
 
         $response = $this->get(route('dashboard'));
 
-        $response->assertOk()->assertSee('Dashboard')->assertSee('Rata-rata Nilai per Angkatan')
+        $response->assertOk()->assertSee('Dasbor')->assertSee('Rata-rata Nilai per Angkatan')
             ->assertSee('Status Kelulusan Aktual')->assertSee('Hasil Evaluasi Forward Chaining')
             ->assertSee('Pengujian aturan')->assertSee('Pilih angkatan untuk cakupan aturan')
             ->assertDontSee('LUA-')->assertDontSee('Random Forest')->assertDontSee('prediksi');

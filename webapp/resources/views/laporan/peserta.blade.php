@@ -65,7 +65,7 @@
         <p class="text-sm text-slate-500"><strong class="text-slate-900 tabular-nums">{{ $total }}</strong> peserta · {{ $selected?->nama_angkatan ?? 'Semua angkatan' }}</p>
         <p class="inline-flex items-center gap-2 text-xs text-slate-500">
             <span class="h-2 w-2 shrink-0 rounded-full bg-red-600" aria-hidden="true"></span>
-            Di bawah KKM: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan
+            Di bawah batas: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan
         </p>
     </div>
 

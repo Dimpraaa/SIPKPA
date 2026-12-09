@@ -63,5 +63,5 @@
         <p>Belum ada evaluasi kelulusan. Jalankan evaluasi peserta untuk memperoleh kesimpulan dan jejak aturan.</p>
     @endif
     <p class="meta">Kartu ini menggunakan penilaian yang tercatat saat dicetak. Hasil evaluasi dan penetapan kelulusan aktual dicatat secara terpisah.</p>
-    <div class="signature keep">Bagian Akademik Advokat Propindo<br>Dicetak {{ $printedAt->format('d F Y') }}<br><br><br>{{ $printedBy }}</div>
+    <div class="signature keep">Bagian Akademik Advokat Propindo<br>Dicetak {{ $printedAt->translatedFormat('d F Y') }}<br><br><br>{{ $printedBy }}</div>
 @endsection

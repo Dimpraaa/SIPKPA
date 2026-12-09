@@ -1,4 +1,4 @@
-<x-layout title="Dashboard" description="" page="dashboard">
+<x-layout title="Dasbor" description="" page="dashboard">
     @php($scope = $angkatanTerpilih ? ['angkatan_id' => $angkatanTerpilih->id] : [])
     <x-slot:actions>
         <a class="btn" href="{{ route('peserta.index', $angkatanTerpilih ? ['angkatan_id' => $angkatanTerpilih->id] : []) }}">Peserta &amp; Penilaian <x-icon name="arrow-right" /></a>
@@ -139,7 +139,7 @@
                 <dl class="dashboard-prediction-legend">
                     @foreach ($statusEvaluasi as $label => $jumlah)
                         <div>
-                            <dt><span @class(['chart-swatch', match ($label) { 'Lulus' => 'bg-teal-700', 'Belum Lulus' => 'bg-rose-700', 'Data Belum Lengkap' => 'bg-[#a67529]', 'Evaluasi Ditunda' => 'bg-slate-500', default => 'bg-slate-300' }]) aria-hidden="true"></span>{{ $label }}</dt>
+                            <dt><span @class(['chart-swatch', match ($label) { 'Lulus' => 'bg-[#176b56]', 'Belum Lulus' => 'bg-[#a34545]', 'Data Belum Lengkap' => 'bg-[#a67529]', 'Evaluasi Ditunda' => 'bg-[#82948a]', default => 'bg-[#dce3dc]' }]) aria-hidden="true"></span>{{ $label }}</dt>
                             <dd><strong>{{ number_format($jumlah, 0, ',', '.') }}</strong> peserta ({{ $ringkasan['dievaluasi'] > 0 ? number_format($jumlah / $ringkasan['dievaluasi'] * 100, 1, ',', '.').'%' : '—' }})</dd>
                         </div>
                     @endforeach

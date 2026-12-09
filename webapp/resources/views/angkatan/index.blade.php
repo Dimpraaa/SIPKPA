@@ -15,7 +15,7 @@
                     @forelse ($angkatan as $item)
                         <tr class="hover:bg-slate-50">
                             <td class="whitespace-nowrap"><div class="flex items-center gap-4"><span class="cohort-code">{{ $item->kode_angkatan }}</span><div><a class="link" href="{{ route('peserta.index', ['angkatan_id' => $item->id]) }}">{{ $item->nama_angkatan }}</a><p class="mt-1 text-xs text-slate-500">Pendidikan Khusus Profesi Advokat</p></div></div></td>
-                            <td class="whitespace-nowrap tabular-nums">{{ $item->tanggal_mulai->format('d M Y') }}<br><span class="text-slate-500">s.d. {{ $item->tanggal_selesai->format('d M Y') }}</span></td>
+                            <td class="whitespace-nowrap tabular-nums">{{ $item->tanggal_mulai->translatedFormat('d M Y') }}<br><span class="text-slate-500">s.d. {{ $item->tanggal_selesai->translatedFormat('d M Y') }}</span></td>
                             <td class="whitespace-nowrap"><a class="link" href="{{ route('angkatan.show', $item) }}">{{ $item->kurikulum?->versi ?? 'Belum ditetapkan' }}</a></td>
                             <td class="whitespace-nowrap text-right text-lg font-semibold tabular-nums">{{ number_format($item->peserta_count, 0, ',', '.') }}</td>
                             <td class="whitespace-nowrap"><x-status :value="$item->status_angkatan" /></td>

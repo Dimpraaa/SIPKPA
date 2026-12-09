@@ -9,7 +9,7 @@
     <section class="peserta-workspace evaluasi-operations" aria-label="Pelaksanaan evaluasi per angkatan">
         <div class="evaluasi-intro">
             <div class="min-w-0">
-                <p class="evaluasi-eyebrow">Forward Chaining · tanpa data latih</p>
+                <p class="evaluasi-eyebrow">Mesin inferensi Forward Chaining</p>
                 <h2 class="mt-1 font-semibold">Basis fakta + basis aturan angkatan → kesimpulan dan jejak</h2>
                 <p class="mt-1 text-xs leading-5 text-slate-600">Setiap siklus mencocokkan semua fakta dengan semua aturan aktif, menjalankan aturan terpenuhi dengan prioritas tertinggi, lalu menambahkan hasilnya sebagai fakta baru sampai kesimpulan diperoleh.</p>
             </div>
