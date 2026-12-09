@@ -1,53 +1,70 @@
-<x-layout title="Dasbor" description="" page="dashboard">
+<x-layout title="Dasbor" description="Pantau kesiapan peserta dan tentukan tindak lanjut akademik." page="dashboard">
     @php($scope = $angkatanTerpilih ? ['angkatan_id' => $angkatanTerpilih->id] : [])
     <x-slot:actions>
         <a class="btn" href="{{ route('peserta.index', $angkatanTerpilih ? ['angkatan_id' => $angkatanTerpilih->id] : []) }}">Peserta &amp; Penilaian <x-icon name="arrow-right" /></a>
     </x-slot:actions>
 
-    <form action="{{ route('dashboard') }}" method="GET" class="dashboard-filter">
-        <div class="dashboard-filter-control">
-            <label for="angkatan_id" class="label">Angkatan</label>
-            <div class="flex flex-wrap gap-3">
-                <select id="angkatan_id" name="angkatan_id" class="input" data-dashboard-filter>
-                    <option value="">Semua angkatan</option>
-                    @foreach ($angkatan as $item)
-                        <option value="{{ $item->id }}" @selected($angkatanTerpilih?->id === $item->id)>{{ $item->nama_angkatan }}</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="btn-secondary">Terapkan</button>
+    <section class="dashboard-overview" aria-labelledby="dashboard-scope-title">
+        <div class="dashboard-overview-copy">
+            <p class="eyebrow">Cakupan pemantauan</p>
+            <h2 id="dashboard-scope-title">{{ $angkatanTerpilih?->nama_angkatan ?? 'Semua angkatan' }}</h2>
+            <p class="dashboard-scope">
+                @if ($angkatanTerpilih)
+                    Periode: {{ $angkatanTerpilih->tanggal_mulai->format('d/m/Y') }} – {{ $angkatanTerpilih->tanggal_selesai->format('d/m/Y') }}
+                @else
+                    Ringkasan {{ number_format($angkatan->count(), 0, ',', '.') }} angkatan PKPA dalam satu ruang akademik.
+                @endif
+            </p>
+        </div>
+        <form action="{{ route('dashboard') }}" method="GET" class="dashboard-filter">
+            <div class="dashboard-filter-control">
+                <label for="angkatan_id" class="label">Filter angkatan</label>
+                <div class="dashboard-filter-fields">
+                    <select id="angkatan_id" name="angkatan_id" class="input" data-dashboard-filter>
+                        <option value="">Semua angkatan</option>
+                        @foreach ($angkatan as $item)
+                            <option value="{{ $item->id }}" @selected($angkatanTerpilih?->id === $item->id)>{{ $item->nama_angkatan }}</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="btn-secondary">Terapkan</button>
+                </div>
                 @if ($angkatanTerpilih)<a class="peserta-reset" href="{{ route('dashboard') }}">Reset filter</a>@endif
             </div>
-        </div>
-        @if ($angkatanTerpilih)<p class="dashboard-scope tabular-nums">Periode: {{ $angkatanTerpilih->tanggal_mulai->format('d/m/Y') }} – {{ $angkatanTerpilih->tanggal_selesai->format('d/m/Y') }}</p>@endif
-    </form>
+        </form>
+    </section>
 
-    <dl class="peserta-workspace dashboard-summary" aria-label="Ringkasan akademik angkatan yang dipilih">
-        <div>
-            <dt>Peserta terdaftar</dt>
+    <dl class="dashboard-summary" aria-label="Ringkasan akademik angkatan yang dipilih">
+        <div class="dashboard-stat-total">
+            <dt>Total peserta <span class="dashboard-stat-icon"><x-icon name="users" /></span></dt>
             <dd><span class="dashboard-stat-number">{{ number_format($ringkasan['peserta'], 0, ',', '.') }}</span>
+                <p>Peserta dalam cakupan pemantauan</p>
+                <a href="{{ route('peserta.index', $scope) }}">Lihat peserta <x-icon name="arrow-right" /></a>
             </dd>
         </div>
         <div>
-            <dt>Penilaian tersedia</dt>
-            <dd><span class="dashboard-stat-number">{{ number_format($akademik['dinilai'], 0, ',', '.') }}<span> / {{ number_format($ringkasan['peserta'], 0, ',', '.') }}</span></span>
-                @if ($akademik['belum_dinilai'])<a href="{{ route('peserta.index', [...$scope, 'status_aktual' => 'belum_dinilai']) }}">{{ number_format($akademik['belum_dinilai'], 0, ',', '.') }} belum dinilai</a>@endif
+            <dt>Belum dinilai <span class="dashboard-stat-icon"><x-icon name="clipboard" /></span></dt>
+            <dd><span class="dashboard-stat-number">{{ number_format($akademik['belum_dinilai'], 0, ',', '.') }}</span>
+                <p>{{ number_format($akademik['dinilai'], 0, ',', '.') }} peserta sudah memiliki penilaian</p>
+                <a href="{{ route('peserta.index', [...$scope, 'status_aktual' => 'belum_dinilai']) }}">Periksa penilaian <x-icon name="arrow-right" /></a>
             </dd>
         </div>
         <div>
-            <dt>Status aktual ditetapkan</dt>
+            <dt>Status aktual ditetapkan <span class="dashboard-stat-icon"><x-icon name="evaluasi" /></span></dt>
             <dd><span class="dashboard-stat-number">{{ number_format($akademik['status_ditentukan'], 0, ',', '.') }}<span> / {{ number_format($ringkasan['peserta'], 0, ',', '.') }}</span></span>
                 <p>Lulus atau Tidak Lulus</p>
+                <a href="{{ route('peserta.index', $scope) }}">Lihat status peserta <x-icon name="arrow-right" /></a>
             </dd>
         </div>
-        <div>
-            <dt>Perlu tindak lanjut</dt>
+        <div class="dashboard-stat-risk">
+            <dt>Perlu tindak lanjut <span class="dashboard-stat-icon"><x-icon name="warning" /></span></dt>
             <dd><span class="dashboard-stat-number">{{ number_format($ringkasan['perhatian'], 0, ',', '.') }}</span>
-                <a href="{{ route('laporan.berisiko', $scope) }}">Peringatan Dini</a>
+                <p>Berdasarkan evaluasi Forward Chaining terbaru</p>
+                <a href="{{ route('laporan.berisiko', $scope) }}">Peringatan Dini <x-icon name="arrow-right" /></a>
             </dd>
         </div>
     </dl>
 
-    <p class="dashboard-research-note">Hasil evaluasi Forward Chaining menjadi bahan pemeriksaan staf; keputusan kelulusan resmi dicatat sebagai status aktual.</p>
+    <div class="dashboard-analysis-heading"><div><p class="eyebrow">Gambaran menyeluruh</p><h2>Analisis akademik</h2></div><p class="dashboard-research-note">Hasil evaluasi Forward Chaining menjadi bahan pemeriksaan staf; keputusan kelulusan resmi dicatat sebagai status aktual.</p></div>
 
     <div class="dashboard-visuals">
         <section class="peserta-workspace dashboard-chart-section" data-dashboard-chart="akademik" aria-labelledby="akademik-title">
