@@ -76,9 +76,11 @@ class AturanEvaluasiTest extends TestCase
 
         $this->actingAs($this->admin())->get(route('aturan.index', ['angkatan_id' => $angkatan->id]))
             ->assertOk()->assertSee('Basis aturan IF-THEN')->assertSee('Versi 1')
-            ->assertSee('Kehadiran (%) belum diisi ATAU Nilai Kode Etik belum diisi ATAU Nilai Hukum Acara belum diisi')
+            ->assertSeeInOrder(['Salah satu kondisi berikut terjadi:', '<li>Kehadiran (%) belum diisi</li>', '<li>Nilai Kode Etik belum diisi</li>', '<li>Nilai Hukum Acara belum diisi</li>'], false)
             ->assertSee('Nilai Hukum Acara &lt; KKM Hukum Acara', false)->assertSee('Hukum Acara di bawah KKM')
-            ->assertSee('Kehadiran mencapai batas minimal DAN Kode Etik mencapai KKM DAN Hukum Acara mencapai KKM')
+            ->assertSeeInOrder(['Semua syarat berikut terpenuhi:', '<li>Kehadiran mencapai batas minimal</li>', '<li>Kode Etik mencapai KKM</li>', '<li>Simulasi UPA mencapai KKM</li>'], false)
+            ->assertSeeInOrder(['Salah satu kondisi berikut terjadi:', '<li>Kehadiran di bawah batas minimal</li>', '<li>Simulasi UPA di bawah KKM</li>'], false)
+            ->assertDontSee(' DAN ')->assertDontSee(' ATAU ')
             ->assertSee('Aturan angkatan belum lengkap atau bermasalah')->assertDontSee('bermasalah benar')
             ->assertSee('KKM default 70 dipakai untuk Hukum Acara, Tugas Praktik, Keaktifan, Simulasi UPA')
             ->assertSee('Ketentuan PKPA Advokat Propindo')->assertSee('Ketentuan kelulusan PKPA: kehadiran minimal 80%')
@@ -121,6 +123,16 @@ class AturanEvaluasiTest extends TestCase
 
         $this->patch(route('aturan.toggle', $r7))->assertRedirect();
         $this->assertFalse($r7->fresh()->aktif);
+
+        $this->get(route('aturan.edit', $versi->aturan()->where('kode', 'R16')->sole()))->assertOk()
+            ->assertSee('Pratinjau kondisi')->assertSeeInOrder(['Semua syarat berikut terpenuhi:', '<li>Kehadiran mencapai batas minimal</li>', '<li>Simulasi UPA mencapai KKM</li>'], false);
+        $this->get(route('aturan.edit', $r7))->assertOk()->assertSee('Kehadiran (%) &lt; 60', false)->assertDontSee('Semua syarat berikut terpenuhi:');
+        $this->from(route('aturan.edit', $r7))->put(route('aturan.update', $r7), [
+            'kode' => 'R18', 'prioritas' => 19, 'logika' => 'salah_satu', 'hasil_fakta' => 'status', 'hasil_nilai' => 'Berhasil', 'keterangan' => 'x',
+            'syarat' => [['fakta' => 'persen_kehadiran', 'operator' => 'kosong', 'nilai' => '', 'fakta_pembanding' => ''], ['fakta' => 'nilai_kode_etik', 'operator' => '<', 'nilai' => '', 'fakta_pembanding' => 'kkm_kode_etik']],
+        ]);
+        $this->get(route('aturan.edit', $r7))->assertOk()
+            ->assertSeeInOrder(['Salah satu kondisi berikut terjadi:', '<li>Kehadiran (%) belum diisi</li>', '<li>Nilai Kode Etik &lt; KKM Kode Etik</li>'], false);
     }
 
     public function test_validasi_aturan_menolak_status_tidak_dikenal_dan_syarat_tanpa_pembanding(): void
@@ -231,7 +243,10 @@ class AturanEvaluasiTest extends TestCase
         $this->assertSame('Belum memenuhi syarat kelulusan: Hukum Acara 65 di bawah KKM 70; Keaktifan 69,5 di bawah KKM 70.', $hasil->keterangan);
         $this->get(route('peserta.show', $peserta))->assertOk()
             ->assertSeeInOrder(['Siklus 1', 'Kehadiran mencapai batas minimal', 'Siklus 3', 'Hukum Acara di bawah KKM', 'Nilai 65; KKM 70', 'Siklus 7', 'Belum Lulus'])
-            ->assertSee('Belum memenuhi syarat kelulusan: Hukum Acara 65 di bawah KKM 70; Keaktifan 69,5 di bawah KKM 70.');
+            ->assertSee('Belum memenuhi syarat kelulusan: Hukum Acara 65 di bawah KKM 70; Keaktifan 69,5 di bawah KKM 70.')
+            ->assertSeeInOrder(['Dijalankan <strong>R17</strong>', 'Salah satu kondisi berikut terjadi:', '<li>Kehadiran di bawah batas minimal</li>', '<li>Simulasi UPA di bawah KKM</li>'], false)
+            ->assertDontSee(' ATAU ');
+        $this->get(route('evaluasi.index'))->assertOk()->assertSee('Salah satu kondisi berikut terjadi:');
     }
 
     public function test_evaluasi_angkatan_menghasilkan_kesimpulan_berlapis_dan_aturan_belum_tersedia_ditunda(): void

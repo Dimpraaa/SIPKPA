@@ -69,8 +69,8 @@
     .jejak-ringkasan dd { @apply mt-1 leading-6; overflow-wrap: anywhere; }
     .jejak-alasan { @apply border-l-2 border-teal-600 bg-slate-50 px-4 py-3 leading-6; overflow-wrap: anywhere; }
     .jejak-langkah { @apply grid gap-2 md:grid-cols-2; }
-    .jejak-langkah li { @apply grid content-start gap-0.5 border px-4 py-2.5 leading-6; border-color: var(--peserta-border); border-radius: var(--radius-control); }
-    .jejak-langkah li.jejak-kesimpulan { @apply md:col-span-2; border-color: var(--brand); }
+    .jejak-langkah > li { @apply grid content-start gap-0.5 border px-4 py-2.5 leading-6; border-color: var(--peserta-border); border-radius: var(--radius-control); }
+    .jejak-langkah > li.jejak-kesimpulan { @apply md:col-span-2; border-color: var(--brand); }
     .jejak-fakta-baru { @apply font-semibold; }
     .jejak-catatan { @apply text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
     .jejak-default { @apply text-xs font-normal text-amber-800; }
@@ -80,4 +80,9 @@
     .jejak-fakta dl { @apply mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4; }
     .jejak-fakta dt { @apply text-xs text-slate-600; }
     .jejak-fakta dd { @apply font-semibold; }
+    .kondisi-aturan { overflow-wrap: anywhere; }
+    .kondisi-pengantar { @apply font-medium; }
+    .kondisi-syarat { @apply mt-1 grid list-disc gap-0.5 pl-5; }
+    .kondisi-syarat li::marker { color: var(--brand); }
+    .kondisi-pratinjau { @apply mt-5 border-l-2 border-teal-600 bg-slate-50 px-4 py-3 text-sm leading-6; }
 }

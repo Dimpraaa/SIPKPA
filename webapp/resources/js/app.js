@@ -2,9 +2,11 @@ import { initTablePagination } from './table-pagination.js';
 import { initActionMenus } from './action-menu.js';
 import { initDetailDialogs } from './detail-dialogs.js';
 import { initKurikulumForm } from './kurikulum-form.js';
+import { initAturanForm } from './aturan-form.js';
 
 initTablePagination();
 initKurikulumForm();
+initAturanForm();
 if (document.querySelector('[data-action-menu]')) initActionMenus();
 if (document.querySelector('.evaluasi-page, .peringatan-page')) initDetailDialogs();
 document.querySelectorAll('[data-chart-loading]').forEach((message) => { message.hidden = false; });

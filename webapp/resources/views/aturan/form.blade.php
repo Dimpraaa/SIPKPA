@@ -3,8 +3,13 @@
     @php
         $syaratTersimpan = old('syarat', $aturan->kondisi['syarat'] ?? []);
         $jumlahBaris = min(6, max(4, count($syaratTersimpan) + 1));
+        $kondisiPratinjau = [
+            'logika' => old('logika', $aturan->kondisi['logika'] ?? 'semua'),
+            'syarat' => collect($syaratTersimpan)->filter(fn ($baris): bool => filled($baris['fakta'] ?? null))
+                ->map(fn (array $baris): array => array_filter($baris, fn ($nilai): bool => filled($nilai)))->values()->all(),
+        ];
     @endphp
-    <form method="POST" action="{{ $aturan->exists ? route('aturan.update', $aturan) : route('aturan.store', $versi) }}" class="grid gap-6">
+    <form data-aturan-form method="POST" action="{{ $aturan->exists ? route('aturan.update', $aturan) : route('aturan.store', $versi) }}" class="grid gap-6">
         @csrf
         @if ($aturan->exists) @method('PUT') @endif
 
@@ -46,6 +51,12 @@
                         @endfor
                     </tbody>
                 </table>
+            </div>
+            <div class="kondisi-pratinjau" aria-live="polite">
+                <p class="label">Pratinjau kondisi</p>
+                <div data-kondisi-pratinjau data-label='@json($labelPratinjau)'>
+                    @if ($kondisiPratinjau['syarat'])<x-kondisi-aturan :kondisi="$kondisiPratinjau" />@else<span class="text-slate-600">Belum ada syarat.</span>@endif
+                </div>
             </div>
         </section>
 

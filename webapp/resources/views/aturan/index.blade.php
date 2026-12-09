@@ -97,7 +97,7 @@
                                 <tr @class(['opacity-60' => ! $item->aktif])>
                                     <td class="text-right font-semibold tabular-nums">{{ $item->prioritas }}</td>
                                     <td class="whitespace-nowrap font-semibold">{{ $item->kode }}</td>
-                                    <td class="min-w-72 text-sm leading-6">{{ \App\Services\ForwardChainingEngine::uraikanKondisi($item->kondisi) }}</td>
+                                    <td class="min-w-72 text-sm leading-6"><x-kondisi-aturan :kondisi="$item->kondisi" /></td>
                                     <td class="min-w-64 text-sm leading-6">
                                         @if ($item->hasil_fakta === 'status')<x-status :value="$item->hasil_nilai" :compact="true" />@else<span class="font-semibold">{{ \App\Services\ForwardChainingEngine::uraikanHasil($item->hasil_fakta, $item->hasil_nilai) }}</span>@endif
                                         @if ($item->hasil_fakta === 'status' || $item->keterangan !== \App\Services\ForwardChainingEngine::uraikanHasil($item->hasil_fakta, $item->hasil_nilai).'.')<p class="mt-1 text-xs text-slate-600">{{ $item->keterangan }}</p>@endif

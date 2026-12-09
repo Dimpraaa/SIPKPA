@@ -400,10 +400,32 @@ class ForwardChainingEngine
         };
     }
 
-    /** Kalimat kondisi IF yang dapat dibaca staf. */
+    /** Kalimat kondisi IF yang dapat dibaca staf, dalam satu baris (mis. untuk ekspor atau tes). */
     public static function uraikanKondisi(array $kondisi): string
     {
-        $bagian = array_map(function (array $syarat): string {
+        return implode(($kondisi['logika'] ?? 'semua') === 'salah_satu' ? ' ATAU ' : ' DAN ', self::daftarSyarat($kondisi)) ?: '—';
+    }
+
+    /**
+     * Kondisi IF untuk tampilan bertumpuk: kalimat pengantar (null untuk satu syarat) dan daftar syarat.
+     * Satu aturan hanya memakai satu logika (semua/salah satu), sehingga DAN dan ATAU tidak pernah bercampur.
+     *
+     * @param  array<string, mixed>  $kondisi
+     * @return array{pengantar: ?string, syarat: list<string>}
+     */
+    public static function strukturKondisi(array $kondisi): array
+    {
+        $syarat = self::daftarSyarat($kondisi);
+        $pengantar = count($syarat) < 2 ? null
+            : (($kondisi['logika'] ?? 'semua') === 'salah_satu' ? 'Salah satu kondisi berikut terjadi:' : 'Semua syarat berikut terpenuhi:');
+
+        return ['pengantar' => $pengantar, 'syarat' => $syarat];
+    }
+
+    /** @return list<string> Kalimat tiap syarat, mis. "Kode Etik mencapai KKM". */
+    public static function daftarSyarat(array $kondisi): array
+    {
+        return array_values(array_map(function (array $syarat): string {
             $label = self::labelFakta($syarat['fakta']);
             if (in_array($syarat['operator'], ['benar', 'salah'], true)) {
                 return self::labelFakta($syarat['fakta'], $syarat['operator'] === 'benar');
@@ -415,9 +437,7 @@ class ForwardChainingEngine
             $pembanding = isset($syarat['fakta_pembanding']) ? self::labelFakta($syarat['fakta_pembanding']) : (string) ($syarat['nilai'] ?? '—');
 
             return $label.' '.$operator.' '.$pembanding;
-        }, $kondisi['syarat'] ?? []);
-
-        return implode(($kondisi['logika'] ?? 'semua') === 'salah_satu' ? ' ATAU ' : ' DAN ', $bagian) ?: '—';
+        }, $kondisi['syarat'] ?? []));
     }
 
     /** Label fakta untuk staf; fakta ya/tidak memakai kalimat positif ($benar) atau negatif. */

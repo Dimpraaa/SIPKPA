@@ -21,6 +21,7 @@
                 <p>Dijalankan <strong>{{ $langkah->kode_aturan }}</strong> →
                     @foreach ($faktaBaru as $nama => $nilai)<span class="jejak-fakta-baru">{{ $engine::uraikanHasil($nama, is_bool($nilai) ? ($nilai ? 'benar' : 'salah') : (string) $nilai) }}</span>@endforeach
                 </p>
+                @if ($langkah->aturan)<div class="jejak-catatan"><x-kondisi-aturan :kondisi="$langkah->aturan->kondisi" label="Kondisi terpenuhi:" /></div>@endif
                 @if (($langkah->fakta_baru['keterangan'] ?? null) && ! array_key_exists('status', $faktaBaru))<p class="jejak-catatan">{{ $langkah->fakta_baru['keterangan'] }}</p>@endif
                 <p class="jejak-catatan">Aturan terpenuhi: {{ implode(', ', $langkah->aturan_terpenuhi) }}@if (count($langkah->aturan_terpenuhi) > 1) <span class="text-amber-800">(konflik; dipilih prioritas tertinggi)</span>@endif</p>
             </li>

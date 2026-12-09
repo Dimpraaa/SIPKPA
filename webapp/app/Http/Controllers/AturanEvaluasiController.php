@@ -131,9 +131,15 @@ class AturanEvaluasiController extends Controller
         $faktaAntara = $versi->aturan->pluck('hasil_fakta')->reject(fn (string $fakta): bool => $fakta === 'status')->unique()
             ->mapWithKeys(fn (string $fakta): array => [$fakta => ForwardChainingEngine::labelFakta($fakta)])->all();
 
+        $fakta = [...ForwardChainingEngine::FAKTA_ANGKA, ...ForwardChainingEngine::FAKTA_SISTEM, ...ForwardChainingEngine::faktaAntara(), ...$faktaAntara];
+
         return view('aturan.form', [
-            'versi' => $versi->load('angkatan'), 'aturan' => $aturan,
-            'fakta' => [...ForwardChainingEngine::FAKTA_ANGKA, ...ForwardChainingEngine::FAKTA_SISTEM, ...ForwardChainingEngine::faktaAntara(), ...$faktaAntara],
+            'versi' => $versi->load('angkatan'), 'aturan' => $aturan, 'fakta' => $fakta,
+            // Kalimat syarat untuk pratinjau kondisi di peramban: [label saat "ya", label saat "tidak"].
+            'labelPratinjau' => [
+                'fakta' => collect($fakta)->keys()->mapWithKeys(fn (string $key): array => [$key => [ForwardChainingEngine::labelFakta($key), ForwardChainingEngine::labelFakta($key, false)]])->all(),
+                'operator' => ForwardChainingEngine::OPERATOR, 'tanpaPembanding' => ForwardChainingEngine::OPERATOR_TANPA_PEMBANDING,
+            ],
             'pembanding' => ForwardChainingEngine::FAKTA_ANGKA,
             'operator' => ForwardChainingEngine::OPERATOR, 'status' => ForwardChainingEngine::STATUS,
         ]);

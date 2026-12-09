@@ -82,7 +82,7 @@ class PesertaController extends Controller
 
     public function show(PesertaPkpa $peserta, AcademicReportService $reports): View
     {
-        $peserta->load(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif.aturan', 'penilaian', 'evaluasiTerbaru.jejak', 'evaluasiTerbaru.versi', 'evaluasiTerbaru.petugas']);
+        $peserta->load(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif.aturan', 'penilaian', 'evaluasiTerbaru.jejak.aturan', 'evaluasiTerbaru.versi', 'evaluasiTerbaru.petugas']);
 
         return view('peserta.show', [
             'peserta' => $peserta, 'features' => PenilaianPkpa::FEATURE_LABELS,

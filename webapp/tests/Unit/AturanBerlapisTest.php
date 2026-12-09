@@ -55,6 +55,16 @@ class AturanBerlapisTest extends TestCase
         $this->assertSame('Nilai Hukum Acara < KKM Hukum Acara', $uraian[8]);
         $this->assertStringStartsWith('Kehadiran mencapai batas minimal DAN Kode Etik mencapai KKM DAN', $uraian[15]);
         $this->assertStringStartsWith('Kehadiran di bawah batas minimal ATAU Kode Etik di bawah KKM ATAU', $uraian[16]);
+        $this->assertSame(['pengantar' => null, 'syarat' => ['Nilai Hukum Acara < KKM Hukum Acara']], ForwardChainingEngine::strukturKondisi($aturan[8]['kondisi']));
+        $komponen = ['Kehadiran', 'Kode Etik', 'Hukum Acara', 'Tugas Praktik', 'Keaktifan', 'Simulasi UPA'];
+        $this->assertSame([
+            'pengantar' => 'Semua syarat berikut terpenuhi:',
+            'syarat' => array_map(fn (string $nama): string => $nama.' mencapai '.($nama === 'Kehadiran' ? 'batas minimal' : 'KKM'), $komponen),
+        ], ForwardChainingEngine::strukturKondisi($aturan[15]['kondisi']));
+        $this->assertSame([
+            'pengantar' => 'Salah satu kondisi berikut terjadi:',
+            'syarat' => array_map(fn (string $nama): string => $nama.' di bawah '.($nama === 'Kehadiran' ? 'batas minimal' : 'KKM'), $komponen),
+        ], ForwardChainingEngine::strukturKondisi($aturan[16]['kondisi']));
         $this->assertSame('Hukum Acara di bawah KKM', ForwardChainingEngine::uraikanHasil($aturan[8]['hasil_fakta'], $aturan[8]['hasil_nilai']));
         foreach ($uraian as $teks) {
             $this->assertStringNotContainsString(' benar', $teks);

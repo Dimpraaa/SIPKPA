@@ -22,7 +22,7 @@ class EvaluasiController extends Controller
             'status' => ['nullable', 'in:'.implode(',', ForwardChainingEngine::STATUS)],
         ]);
 
-        $riwayat = HasilEvaluasi::with(['peserta.angkatan', 'versi', 'petugas', 'jejak'])
+        $riwayat = HasilEvaluasi::with(['peserta.angkatan', 'versi', 'petugas', 'jejak.aturan'])
             ->when($filters['angkatan_id'] ?? null, fn ($query, $id) => $query->whereHas('peserta', fn ($query) => $query->where('angkatan_id', $id)))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['q'] ?? null, fn ($query, $q) => $query->whereHas('peserta', fn ($query) => $query->where(fn ($query) => $query->where('nama_lengkap', 'like', '%'.$q.'%')->orWhere('nomor_peserta', 'like', '%'.$q.'%'))))
