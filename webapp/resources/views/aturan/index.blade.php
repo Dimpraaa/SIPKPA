@@ -55,7 +55,7 @@
                             <label class="label" for="sumber_versi">Isi awal</label>
                             <select class="input" id="sumber_versi" name="sumber_versi">
                                 @if ($versi)<option value="salin" selected>Salin aturan {{ $versi->kode_versi }}</option>@endif
-                                <option value="default">Aturan default (R1–R6)</option>
+                                <option value="default">Aturan default (R1–R17)</option>
                             </select>
                             @if ($versi)<input type="hidden" name="salin_dari" value="{{ $versi->id }}">@endif
                         </div>

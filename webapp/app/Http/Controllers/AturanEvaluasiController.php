@@ -64,8 +64,10 @@ class AturanEvaluasiController extends Controller
             foreach ($sumber as $item) {
                 $versi->aturan()->create($item);
             }
-            if ($versi->sumber_asumsi === null && $data['sumber_versi'] === 'default') {
-                $versi->update(['sumber_asumsi' => EvaluasiKelulusanService::KETERANGAN_VERSI_DEFAULT]);
+            if ($versi->sumber_asumsi === null) {
+                $versi->update(['sumber_asumsi' => $data['sumber_versi'] === 'default'
+                    ? EvaluasiKelulusanService::KETERANGAN_VERSI_DEFAULT
+                    : 'Salinan aturan '.VersiAturan::findOrFail($data['salin_dari'])->kode_versi.'.']);
             }
 
             return $versi;
@@ -83,7 +85,7 @@ class AturanEvaluasiController extends Controller
         });
 
         return to_route('aturan.index', ['angkatan_id' => $versi->angkatan_id, 'versi_id' => $versi->id])
-            ->with('success', $versi->kode_versi.' kini dipakai untuk evaluasi angkatan ini. Jalankan uji ulang evaluasi.');
+            ->with('success', $versi->kode_versi.' kini dipakai untuk evaluasi angkatan ini. Jalankan evaluasi ulang di menu Evaluasi Kelulusan.');
     }
 
     public function create(VersiAturan $versi): View

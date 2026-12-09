@@ -83,7 +83,8 @@ class AturanEvaluasiTest extends TestCase
             ->assertSee('KKM default 70 dipakai untuk Hukum Acara, Tugas Praktik, Keaktifan, Simulasi UPA')
             ->assertSee('Ketentuan PKPA Advokat Propindo')->assertSee('Ketentuan kelulusan PKPA: kehadiran minimal 80%')
             ->assertDontSee('S01')->assertDontSee('Tabel 3.3')->assertDontSee('dikonfirmasi')->assertDontSee('simulasi penelitian')
-            ->assertSee('Tambah aturan')->assertSee('Nonaktifkan');
+            ->assertSee('Tambah aturan')->assertSee('Nonaktifkan')
+            ->assertSee('Aturan default (R1–R17)')->assertDontSee('R1–R6');
 
         $this->actingAs(User::factory()->create(['role' => 'manajemen']))->get(route('aturan.index', ['angkatan_id' => $angkatan->id]))
             ->assertOk()->assertSee('Basis aturan IF-THEN')->assertDontSee('Tambah aturan')->assertDontSee('Nonaktifkan');
@@ -156,6 +157,32 @@ class AturanEvaluasiTest extends TestCase
         $this->assertSame('arsip', $versiLama->fresh()->status);
         $this->assertSame($versiBaru->id, $angkatan->fresh()->versiAturanAktif->id);
         $this->assertSame($versiLama->id, HasilEvaluasi::sole()->versi_id, 'Hasil lama tetap menunjuk versi saat evaluasi.');
+    }
+
+    public function test_versi_salinan_tanpa_keterangan_mencatat_asal_salinan_dan_default_memakai_r1_sampai_r17(): void
+    {
+        $angkatan = $this->angkatanBerKkm75();
+        $versiLama = $angkatan->versiAturanAktif;
+        $this->actingAs($this->admin());
+
+        $this->post(route('versi-aturan.store', $angkatan), ['kode_versi' => 'Versi Salin', 'sumber_versi' => 'salin', 'salin_dari' => $versiLama->id])
+            ->assertRedirect();
+        $this->assertSame('Salinan aturan '.$versiLama->kode_versi.'.', $angkatan->versiAturan()->where('kode_versi', 'Versi Salin')->sole()->sumber_asumsi);
+
+        $this->post(route('versi-aturan.store', $angkatan), ['kode_versi' => 'Versi Default', 'sumber_versi' => 'default'])->assertRedirect();
+        $default = $angkatan->versiAturan()->where('kode_versi', 'Versi Default')->sole();
+        $this->assertSame(array_map(fn (int $i): string => 'R'.$i, range(1, 17)), $default->aturan->pluck('kode')->all());
+        $this->assertSame(EvaluasiKelulusanService::KETERANGAN_VERSI_DEFAULT, $default->sumber_asumsi);
+    }
+
+    public function test_aktivasi_versi_mengarahkan_staf_menjalankan_evaluasi_ulang(): void
+    {
+        $angkatan = $this->angkatanBerKkm75();
+        $this->actingAs($this->admin())->post(route('versi-aturan.store', $angkatan), ['kode_versi' => 'Versi Baru', 'sumber_versi' => 'default']);
+        $versi = $angkatan->versiAturan()->where('kode_versi', 'Versi Baru')->sole();
+
+        $this->patch(route('versi-aturan.activate', $versi))
+            ->assertSessionHas('success', 'Versi Baru kini dipakai untuk evaluasi angkatan ini. Jalankan evaluasi ulang di menu Evaluasi Kelulusan.');
     }
 
     public function test_evaluasi_peserta_menyimpan_hasil_snapshot_versi_dan_jejak_lalu_menampilkannya(): void
