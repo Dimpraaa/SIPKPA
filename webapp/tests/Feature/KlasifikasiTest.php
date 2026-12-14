@@ -112,6 +112,21 @@ class KlasifikasiTest extends TestCase
         $this->assertDatabaseCount('hasil_klasifikasi', 0);
     }
 
+    public function test_permintaan_ke_layanan_memakai_batas_waktu(): void
+    {
+        ModelKlasifikasi::factory()->create(['aktif' => true]);
+        $batas = [];
+        Http::fake(function (Request $request, array $options) use (&$batas) {
+            $batas = [$options['connect_timeout'], $options['timeout']];
+
+            return Http::response([], 500);
+        });
+
+        $this->actingAs(User::factory()->create())->post(route('klasifikasi.peserta', $this->peserta()))->assertSessionHasErrors('klasifikasi');
+
+        $this->assertSame([3, 180], $batas);
+    }
+
     /** @return array<string, array{int}> */
     public static function kodeGagal(): array
     {
@@ -215,6 +230,25 @@ class KlasifikasiTest extends TestCase
         $response = $this->get(route('klasifikasi.index', ['q' => $lulus->peserta->nomor_peserta]))->assertOk();
         $this->assertSame([$lulus->id], $response->viewData('riwayat')->pluck('id')->all());
         $this->getJson(route('klasifikasi.index', ['status' => 'Belum Lulus']))->assertUnprocessable()->assertJsonValidationErrors('status');
+    }
+
+    public function test_riwayat_menampilkan_20_hasil_terbaru_dan_filter_angkatan_tetap_di_halaman_berikutnya(): void
+    {
+        $peserta = $this->peserta();
+        $model = ModelKlasifikasi::factory()->create();
+        foreach (range(1, 21) as $menit) {
+            HasilKlasifikasi::factory()->create(['peserta_id' => $peserta->id, 'model_id' => $model->id, 'waktu_klasifikasi' => now()->subMinutes($menit)]);
+        }
+        $lain = HasilKlasifikasi::factory()->create(['waktu_klasifikasi' => now()]);
+        $terbaru = HasilKlasifikasi::where('peserta_id', $peserta->id)->orderByDesc('waktu_klasifikasi')->pluck('id')->all();
+        $this->actingAs(User::factory()->create(['role' => 'manajemen']));
+
+        $this->assertSame($lain->id, $this->get(route('klasifikasi.index'))->assertOk()->viewData('riwayat')->first()->id);
+        $riwayat = $this->get(route('klasifikasi.index', ['angkatan_id' => $peserta->angkatan_id]))->assertOk()->viewData('riwayat');
+
+        $this->assertSame(array_slice($terbaru, 0, 20), $riwayat->pluck('id')->all());
+        $this->assertSame(21, $riwayat->total());
+        $this->assertStringContainsString('angkatan_id='.$peserta->angkatan_id, $riwayat->url(2));
     }
 
     /** @param array<string, float|null> $nilai */

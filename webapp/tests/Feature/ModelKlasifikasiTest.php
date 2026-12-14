@@ -46,9 +46,18 @@ class ModelKlasifikasiTest extends TestCase
         $this->assertSame([$model->id], ModelKlasifikasi::where('aktif', true)->pluck('id')->all());
     }
 
-    public function test_pelatihan_ditolak_bila_data_belum_cukup(): void
+    /** @return array<string, array{int, int}> */
+    public static function jumlahBelumCukup(): array
     {
-        $this->penilaian('selesai', 'Lulus');
+        return ['kurang dari 10 peserta' => [5, 4], 'satu peserta Lulus' => [1, 9], 'satu peserta Tidak Lulus' => [9, 1]];
+    }
+
+    #[DataProvider('jumlahBelumCukup')]
+    public function test_pelatihan_ditolak_bila_data_belum_cukup(int $lulus, int $tidakLulus): void
+    {
+        foreach ([...array_fill(0, $lulus, 'Lulus'), ...array_fill(0, $tidakLulus, 'Tidak Lulus')] as $status) {
+            $this->penilaian('selesai', $status);
+        }
         Http::fake();
 
         $this->actingAs(User::factory()->create())->post(route('model.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
@@ -65,6 +74,11 @@ class ModelKlasifikasiTest extends TestCase
             'jumlah data uji salah' => [fn (array $hasil): array => [...$hasil, 'jumlah_data_uji' => 3]],
             'parameter berbeda' => [fn (array $hasil): array => [...$hasil, 'parameter' => [...$hasil['parameter'], 'random_state' => 7]]],
             'lokasi berkas di luar folder model' => [fn (array $hasil): array => [...$hasil, 'lokasi_berkas' => '../rahasia.pkl']],
+            'bagian data tidak dikenal' => [function (array $hasil): array {
+                $hasil['data_model'][0]['bagian'] = 'lain';
+
+                return $hasil;
+            }],
             'metrik hilang' => [function (array $hasil): array {
                 unset($hasil['metrik_kelas']['Lulus']);
 

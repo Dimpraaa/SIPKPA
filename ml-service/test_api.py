@@ -241,10 +241,13 @@ class RandomForestApiTest(unittest.TestCase):
             models.mkdir()
             corrupt = models / "rf_model_20261107_120000_000001.pkl"
             corrupt.write_bytes(b"model tidak valid")
+            outside = Path(directory) / corrupt.name
+            outside.write_bytes(b"model tidak valid")
             with running_server(models) as base_url:
                 for path, expected in (
                     ("models/rf_model_missing.pkl", 404), ("../outside.pkl", 400), ("models/model.txt", 400),
                     ("models/rf_model_\x00.pkl", 400), (str(Path(directory) / "outside.pkl"), 400),
+                    (str(outside), 400), (f"../{outside.name}", 400),
                 ):
                     with self.subTest(path=path):
                         self.assertEqual(request_json(base_url, "/api/predict", {"lokasi_berkas": path, "data": [good]})[0], expected)
