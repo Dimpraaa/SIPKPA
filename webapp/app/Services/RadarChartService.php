@@ -34,6 +34,8 @@ class RadarChartService
             imagesetthickness($image, 2);
             imagepolygon($image, $points, $teal);
             $reference = $this->points($standards);
+            // Garis bergaya tidak memakai warnanya selama antialias menyala.
+            imageantialias($image, false);
             imagesetstyle($image, [$amber, $amber, $amber, IMG_COLOR_TRANSPARENT, IMG_COLOR_TRANSPARENT]);
             for ($index = 0; $index < 6; $index++) {
                 $next = ($index + 1) % 6;

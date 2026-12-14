@@ -40,6 +40,9 @@
         </tr>
     </table>
     <p><span class="dot"></span>Nilai berwarna merah berada di bawah KKM kurikulum angkatan (kehadiran: minimum {{ $standards['persen_kehadiran'] }}%).</p>
+    @if (in_array(null, array_intersect_key($row, $features), true))
+        <p class="muted">Nilai yang kosong digambar di titik tengah grafik. Nilai itu belum diisi dan bukan nol.</p>
+    @endif
     <p><strong>Status resmi: {{ $peserta->penilaian->status_aktual }}</strong></p>
 
     <h3>Hasil klasifikasi kelulusan</h3>

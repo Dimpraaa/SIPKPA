@@ -53,7 +53,8 @@ class PenilaianImportService
                 continue;
             }
             $seen[$values['nomor_peserta']] = true;
-            $validatedRows[$line] = $validator->validated();
+            // Sel kosong berarti nilai belum ada, bukan nol.
+            $validatedRows[$line] = array_map(fn (string $value): ?string => $value === '' ? null : $value, $validator->validated());
         }
         if ($errors) {
             throw ValidationException::withMessages($errors);

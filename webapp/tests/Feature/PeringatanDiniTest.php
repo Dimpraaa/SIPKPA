@@ -111,6 +111,8 @@ class PeringatanDiniTest extends TestCase
         $response->assertOk()->assertSee('Tidak ada nilai di bawah KKM');
         $this->assertSame([$high->peserta_id], array_column($response->viewData('rows'), 'id'));
         $this->assertSame([], $response->viewData('rows')[0]['indikator']);
+        $high->update(['nilai_keaktifan' => null]);
+        $this->get(route('laporan.berisiko'))->assertOk()->assertSee('Ada nilai yang belum diisi')->assertDontSee('Tidak ada nilai di bawah KKM');
     }
 
     public function test_combined_filters_survive_pagination_and_excel_exports_all_matches(): void

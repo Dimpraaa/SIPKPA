@@ -79,7 +79,7 @@
                                         </ul>
                                         @if (count($row['indikator']) > 2)<p class="mt-1 text-xs text-slate-600">+{{ count($row['indikator']) - 2 }} nilai lainnya di detail</p>@endif
                                     @else
-                                        <p class="text-xs leading-5 text-slate-600">{{ $row['persen_kehadiran'] === null ? 'Penilaian belum tersedia' : 'Tidak ada nilai di bawah KKM' }}</p>
+                                        <p class="text-xs leading-5 text-slate-600">{{ in_array(null, array_intersect_key($row, $features), true) ? 'Ada nilai yang belum diisi' : 'Tidak ada nilai di bawah KKM' }}</p>
                                     @endif
                                 </td>
                                 <td class="text-right font-medium tabular-nums"><x-score :value="$row['nilai_akhir_rata']" /></td>

@@ -126,6 +126,20 @@ class AcademicWorkflowTest extends TestCase
         $this->assertSame('Lulus', $nilai->fresh()->status_aktual);
     }
 
+    public function test_import_stores_empty_cells_as_null_and_replaces_previous_values(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $nilai = PenilaianPkpa::factory()->create(['nilai_keaktifan' => 75]);
+        $nomor = $nilai->peserta->nomor_peserta;
+        $csv = implode(',', PenilaianImportService::headers())."\n{$nomor},0,80,70,90,,60,Belum Ditentukan";
+
+        $this->post(route('penilaian.import.store'), ['angkatan_id' => $nilai->peserta->angkatan_id, 'file' => UploadedFile::fake()->createWithContent('nilai.csv', $csv)])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $nilai->refresh();
+        $this->assertSame(['0.00', '80.00', null, null], [$nilai->persen_kehadiran, $nilai->nilai_kode_etik, $nilai->nilai_keaktifan, $nilai->nilai_akhir_rata]);
+    }
+
     public function test_excel_import_reads_xlsx_and_rejects_duplicate_or_out_of_range_rows(): void
     {
         $this->actingAs(User::factory()->create());

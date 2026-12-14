@@ -11,6 +11,7 @@ use App\Services\AcademicReportService;
 use App\Services\RadarChartService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\View;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -160,6 +161,29 @@ class ReportExportTest extends TestCase
         $pdf->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
         $this->assertMatchesRegularExpression('~/Subtype\s*/Image~', $pdf->getContent());
+    }
+
+    public function test_khs_draws_minimum_line_and_explains_empty_grades(): void
+    {
+        $image = imagecreatefromstring(base64_decode(substr(app(RadarChartService::class)->pngDataUri([90, 90, 90, 90, 90, 90], [80, 70, 70, 70, 70, 70]), strlen('data:image/png;base64,'))));
+        $jingga = 0;
+        for ($x = 150; $x < 470; $x++) {
+            for ($y = 60; $y < 380; $y++) {
+                $jingga += (imagecolorat($image, $x, $y) & 0xFFFFFF) === 0xD97706 ? 1 : 0;
+            }
+        }
+        $this->assertGreaterThan(200, $jingga, 'Garis standar minimum terlihat di grafik.');
+
+        $data = [];
+        View::composer('laporan.pdf.khs', function ($view) use (&$data): void {
+            $data = $view->getData();
+        });
+        $peserta = $this->participant(AngkatanPkpa::factory()->create(), 'Peserta Kosong', 'KHS2', [0, 70, 80, 90, 100, 50]);
+        $this->actingAs(User::factory()->create())->get(route('peserta.khs', $peserta))->assertOk();
+        $this->assertStringNotContainsString('digambar di titik tengah', view('laporan.pdf.khs', $data)->render());
+        $peserta->penilaian->update(['nilai_keaktifan' => null]);
+        $this->get(route('peserta.khs', $peserta))->assertOk();
+        $this->assertStringContainsString('digambar di titik tengah', view('laporan.pdf.khs', $data)->render());
     }
 
     public function test_recap_compares_classification_with_official_staff_decision(): void
