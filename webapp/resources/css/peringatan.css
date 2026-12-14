@@ -6,8 +6,8 @@
     .peringatan-context details { @apply mt-2 text-xs; }
     .peringatan-context summary { @apply w-fit cursor-pointer rounded-sm py-1 font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600; }
     .peringatan-context details p { @apply mt-2 max-w-4xl leading-6; }
-    .peringatan-filters { grid-template-columns: minmax(12rem, 1.4fr) minmax(9rem, 1fr) minmax(10rem, 1fr) minmax(12rem, 1.3fr); }
-    .peringatan-filters .peserta-filter-actions { grid-column: 1 / -1; }
+    .peringatan-filters { grid-template-columns: minmax(12rem, 1.5fr) minmax(9rem, 1fr) auto; }
+    .peringatan-filters .peserta-search, .peringatan-filters .peserta-filter-actions { grid-column: auto; }
     .peringatan-filters .label { @apply leading-5; }
     .peringatan-table-help { @apply px-5 pb-3 text-xs leading-5 text-slate-600; }
     .peringatan-table { min-width: 960px; }

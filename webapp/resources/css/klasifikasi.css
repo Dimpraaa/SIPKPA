@@ -64,7 +64,7 @@
 
 @layer components {
     .klasifikasi-hitungan { @apply grid list-decimal gap-2 pl-5 text-sm leading-6 tabular-nums; overflow-wrap: anywhere; }
-    .klasifikasi-jalur > summary { @apply inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold whitespace-nowrap text-teal-800; }
-    .klasifikasi-jalur ol { @apply grid min-w-64 list-decimal gap-2 pb-3 pl-5 text-xs leading-5 whitespace-normal tabular-nums; }
+    .klasifikasi-jalur > summary { @apply cursor-pointer text-xs leading-6 font-semibold whitespace-nowrap text-teal-800; }
+    .klasifikasi-jalur ol { @apply grid min-w-64 list-decimal gap-2 py-3 pl-5 text-xs leading-5 whitespace-normal tabular-nums; }
     .klasifikasi-jalur small { @apply block text-xs text-slate-600; }
 }

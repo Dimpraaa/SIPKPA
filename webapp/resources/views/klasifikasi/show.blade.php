@@ -65,14 +65,14 @@
                 <thead class="bg-slate-50"><tr><th scope="col">Pohon</th><th scope="col" class="text-right">Peluang Lulus</th><th scope="col" class="text-right">Peluang Tidak Lulus</th><th scope="col">Jawaban</th><th scope="col" class="w-full">Jalur keputusan</th></tr></thead>
                 <tbody>
                     @foreach ($hasil->rincian_pohon as $pohon)
-                        <tr>
+                        <tr class="*:align-top">
                             <th scope="row" class="tabular-nums">{{ $pohon['nomor'] }}</th>
                             <td class="text-right tabular-nums">{{ $utuh(round($pohon['peluang_lulus'], 6)) }}</td>
                             <td class="text-right tabular-nums">{{ $utuh(round(1 - $pohon['peluang_lulus'], 6)) }}</td>
                             <td><x-status :value="$pohon['kelas']" :compact="true" /></td>
                             <td>
                                 <details class="klasifikasi-jalur">
-                                    <summary>{{ count($pohon['jalur']) }} pertanyaan</summary>
+                                    <summary>Lihat {{ count($pohon['jalur']) }} pertanyaan</summary>
                                     <ol>
                                         @foreach ($pohon['jalur'] as $langkah)
                                             <li>{{ $nama[$langkah['atribut']] }} {{ $angka($langkah['nilai']) }} ≤ {{ $utuh($langkah['batas']) }}? <strong>{{ $langkah['arah'] === 'kiri' ? 'Ya, ke kiri' : 'Tidak, ke kanan' }}</strong><small>{{ $langkah['jumlah_data'] }} data: {{ $langkah['jumlah_lulus'] }} Lulus, {{ $langkah['jumlah_tidak_lulus'] }} Tidak Lulus · gini {{ $angka($langkah['gini'], 6) }}</small></li>

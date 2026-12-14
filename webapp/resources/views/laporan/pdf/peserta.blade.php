@@ -3,11 +3,11 @@
 @section('content')
     <p class="meta">Angkatan: {{ $selected?->nama_angkatan ?? 'Semua angkatan' }} · Jumlah peserta: {{ $total }} · Pencarian: {{ $filters['q'] ?? 'Semua' }}</p>
     <p class="meta"><span class="dot"></span>Di bawah batas: kehadiran &lt;{{ $standards['persen_kehadiran'] }}% atau nilai akademik di bawah KKM kurikulum angkatan (default 70 bila materi belum dipetakan). Hasil klasifikasi memakai hasil terakhir setiap peserta.</p>
-    <table>
+    <table style="table-layout:auto">
         <thead>
             <tr>
                 @foreach ($pdfColumns as $key => $label)
-                    <th @if ($key === 'no') style="width:18px" @elseif ($key === 'nama_lengkap') style="width:85px" @elseif ($key === 'nomor_peserta') style="width:83px" @endif>{{ $label }}</th>
+                    <th style="width:{{ match ($key) { 'no' => 2, 'nomor_peserta' => 11, 'nama_lengkap' => 12, 'nilai_rendah' => 15, default => 6 } }}%">{{ $label }}</th>
                 @endforeach
             </tr>
         </thead>

@@ -41,6 +41,6 @@ class ModelKlasifikasiController extends Controller
     {
         $service->aktifkan($model);
 
-        return to_route('model.show', $model)->with('success', 'Model '.$model->nama_model.' sekarang dipakai untuk klasifikasi.');
+        return to_route('model.show', $model)->with('success', $model->nama_model.' sekarang dipakai untuk klasifikasi.');
     }
 }
