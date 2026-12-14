@@ -149,24 +149,26 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # PROJECT SPECIFICATION: SIPKPA-PROPINDO
 
-Pemanfaatan Algoritma Forward Chaining untuk Evaluasi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA) pada Sistem Informasi Berbasis Web di Advokat Propindo.
+Pemanfaatan Algoritma Random Forest untuk Klasifikasi Status Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA) pada Sistem Informasi Berbasis Web di Advokat Propindo.
 
 ## 1. Tech Stack & Architecture
-- `/webapp`: Laravel 11 (PHP 8.5), Blade + Tailwind CSS, Chart.js, Laravel DomPDF, PhpSpreadsheet. Tidak ada layanan eksternal; inferensi berjalan di PHP.
+- `/webapp`: Laravel 11 (PHP 8.5), Blade + Tailwind CSS, Chart.js, Laravel DomPDF, PhpSpreadsheet.
+- `/ml-service`: FastAPI + scikit-learn. Melatih model (`POST /api/train`) dan mengklasifikasi (`POST /api/predict`) beserta jalur setiap pohon. Alamatnya dari `ML_SERVICE_URL`.
 - **Database**: MySQL (`db_sipkpa_propindo`).
-- **Mesin inferensi**: `App\Services\ForwardChainingEngine` (siklus match → select berdasarkan prioritas → fire → tambah fakta, hingga fakta `status` terbentuk). `App\Services\EvaluasiKelulusanService` menyusun fakta awal (kehadiran, nilai komponen, KKM kurikulum angkatan) dan menyimpan hasil beserta jejak aturan.
+- `App\Services\RandomForestService` memanggil layanan Python dan menolak jawaban yang tidak cocok. `App\Services\KlasifikasiService` memilih data latihan, mengaktifkan model, dan menyimpan hasil dalam satu transaksi.
 
 ## 2. Database Schema (inti)
-- `users`, `angkatan_pkpa`, `peserta_pkpa`, `penilaian_pkpa` (nilai boleh kosong; `status_aktual` = keputusan resmi petugas), `kurikulum_pkpa` + materi/KKM.
-- `versi_aturan`: versi basis aturan per angkatan (`draf`, `aktif`, `arsip`). Versi yang sudah dipakai `hasil_evaluasi` terkunci; perubahan dilakukan lewat versi baru.
-- `aturan_evaluasi`: `kode`, `kondisi` JSON (`logika` semua/salah_satu, daftar `syarat`), `hasil_fakta`, `hasil_nilai`, `keterangan`, `prioritas` (1 = tertinggi), `aktif`.
-- `hasil_evaluasi`: status (Lulus, Belum Lulus, Data Belum Lengkap, Evaluasi Ditunda, Masukan Ditolak), keterangan, `snapshot_fakta` JSON, versi aturan, petugas, waktu.
-- `jejak_aturan`: urutan aturan yang terpenuhi dan dijalankan per siklus, beserta fakta baru.
+- `users`, `angkatan_pkpa`, `peserta_pkpa`, `penilaian_pkpa` (nilai boleh kosong; `status_aktual` = status resmi dari petugas), `kurikulum_pkpa` + materi/KKM.
+- `model_klasifikasi`: parameter, hasil uji, berkas model, dan penanda `aktif` (satu model).
+- `data_model`: pembagian data latih/uji setiap model beserta salinan nilai, label, dan hasil uji.
+- `hasil_klasifikasi`: status (Lulus, Tidak Lulus), peluang, salinan enam nilai, `rincian_pohon` JSON, model, petugas, waktu.
+- Arsip yang hanya disimpan: `versi_aturan`, `aturan_evaluasi`, `hasil_evaluasi`, `jejak_aturan`. Jangan dihapus dan jangan membatalkan migrasinya.
 
 ## 3. Luaran Wajib
-- Dashboard: proporsi status evaluasi, tren nilai antar-angkatan, ringkasan pengujian aturan (kesesuaian dengan `status_aktual` dan cakupan aturan).
-- Halaman Aturan Evaluasi (lihat, tambah, ubah, nonaktifkan, versi baru) dan Evaluasi Kelulusan dengan jejak aturan.
-- Laporan peringatan dini, rekapitulasi per angkatan, dan KHS individual (PDF & Excel).
+- Dasbor: proporsi hasil klasifikasi, nilai antar-angkatan, status resmi, dan ringkasan hasil uji model.
+- Halaman Model Klasifikasi (latih, hasil uji, aktifkan) dan Klasifikasi Kelulusan dengan rincian pohon.
+- Laporan peringatan dini (hasil Tidak Lulus), rekapitulasi per angkatan, dan KHS individual (PDF & Excel).
+- Hasil klasifikasi tidak pernah mengubah `status_aktual`. Parameter dan seed model tidak diubah demi angka.
 
 ## 4. Coding Guidelines
 - Gunakan Bahasa Indonesia yang baku untuk seluruh label antarmuka (UI), pesan validasi, dan nama kolom sesuai spesifikasi.

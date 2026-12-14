@@ -1,49 +1,45 @@
 # SIPKPA Propindo
 
-**Sistem Informasi Penilaian dan Evaluasi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA)** adalah aplikasi internal Advokat Propindo untuk mengelola angkatan, kurikulum, peserta, dan penilaian, mengevaluasi kelulusan dengan algoritma **Forward Chaining** berbasis aturan per angkatan, serta menyusun laporan akademik.
+**Sistem Informasi Penilaian dan Klasifikasi Kelulusan Peserta Pendidikan Khusus Profesi Advokat (PKPA)** adalah aplikasi internal Advokat Propindo. Staf memakainya untuk mengelola angkatan, kurikulum, peserta, dan nilai. Aplikasi juga mengklasifikasi peserta menjadi **Lulus** atau **Tidak Lulus** dengan algoritma **Random Forest**.
 
 ## Fitur
 
-- Pengelolaan angkatan, kurikulum (materi dan KKM per materi), dan data peserta PKPA.
-- Pencatatan dan impor penilaian peserta dari CSV atau Excel. Isian kosong dibedakan dari nilai nol.
-- Basis aturan IF-THEN per angkatan dengan versi, prioritas, sumber, dan status aktif yang dikelola staf tanpa mengubah kode (menu **Aturan Evaluasi**).
-- Mesin inferensi Forward Chaining (PHP) berbasis aturan: cocokkan fakta dengan aturan, pilih aturan terpenuhi berprioritas tertinggi, jalankan, tambahkan fakta baru, sampai kesimpulan (Lulus, Belum Lulus, Data Belum Lengkap, Evaluasi Ditunda, atau Masukan Ditolak).
-- Hasil evaluasi menyimpan snapshot fakta, versi aturan, dan jejak aturan yang dijalankan (menu **Evaluasi Kelulusan**, detail peserta, Peringatan Dini, Rekapitulasi, dan KHS).
-- Laporan rekapitulasi, ekspor PDF/Excel, serta Kartu Hasil Studi (KHS) PDF.
-- Hak akses admin akademik (mengelola) dan manajemen (membaca).
+- Mengelola angkatan, kurikulum (materi dan KKM per materi), serta data peserta.
+- Mencatat nilai dan mengimpornya dari CSV atau Excel. Nilai kosong dibedakan dari nilai nol.
+- Melatih, menguji, dan mengaktifkan model (menu **Model Klasifikasi**). Halaman hasil uji memuat akurasi, confusion matrix, presisi, recall, F1 untuk kedua kelas, pembanding kelas terbanyak, dan seluruh data uji.
+- Mengklasifikasi satu peserta atau satu angkatan berjalan (menu **Klasifikasi Kelulusan**). Rincian hasil menampilkan jalur 100 pohon supaya dapat dihitung ulang dengan tangan.
+- Menampilkan peserta dengan hasil Tidak Lulus di **Peringatan Dini**.
+- Menyusun rekapitulasi PDF/Excel dan Kartu Hasil Studi (KHS).
+- Membedakan hak akses admin akademik (mengelola) dan manajemen (membaca).
 
-## Evaluasi Forward Chaining
+## Cara klasifikasi bekerja
 
-| Komponen | Isi |
+1. Laravel mengirim enam nilai peserta ke layanan Python: kehadiran, Kode Etik, Hukum Acara, Tugas Praktik, Keaktifan, dan Simulasi UPA. Nama, IPK, kampus, dan KKM tidak dikirim.
+2. Setiap pohon dari 100 pohon menelusuri jalurnya dan memberi peluang Lulus.
+3. Peluang akhir adalah rata-rata 100 pohon. Hasilnya Lulus bila peluang itu lebih dari 50%, selain itu Tidak Lulus.
+4. Laravel memeriksa jumlah pohon, jalur, dan rata-ratanya sebelum menyimpan hasil.
+
+| Bagian | Lokasi |
 |---|---|
-| Basis fakta | Kehadiran dan nilai setiap komponen dari penilaian peserta, KKM komponen dari kurikulum angkatan, serta hasil pemeriksaan sistem (aturan bermasalah, masukan tidak valid). |
-| Basis aturan | Tabel `versi_aturan` dan `aturan_evaluasi` di MySQL. Satu versi aktif per angkatan; versi yang sudah dipakai evaluasi dikunci sehingga perubahan dibuat sebagai versi baru. |
-| Mesin inferensi | `webapp/app/Services/ForwardChainingEngine.php` (tanpa akses database) dan `EvaluasiKelulusanService.php` (memuat fakta/aturan dan menyimpan hasil). |
-| Hasil | Tabel `hasil_evaluasi` (status, alasan, snapshot fakta, versi, petugas, waktu) dan `jejak_aturan` (siklus, urutan, aturan terpenuhi, aturan dijalankan, fakta baru). |
+| Pelatihan dan perhitungan pohon | `ml-service/model_service.py` (FastAPI dan scikit-learn) |
+| Pemeriksaan jawaban layanan | `webapp/app/Services/RandomForestService.php` |
+| Pemilihan data dan penyimpanan hasil | `webapp/app/Services/KlasifikasiService.php` |
+| Tabel | `model_klasifikasi`, `data_model`, `hasil_klasifikasi` |
 
-Seeder memastikan setiap angkatan memakai aturan berlapis **Versi 2** (versi aktif); aturan Versi 1 (kehadiran dan kode etik saja, R1–R6) tetap tersimpan sebagai arsip. Prioritas 1 adalah yang tertinggi dan satu aturan dijalankan per siklus:
+Pengaturan model tetap: 100 pohon, kriteria Gini, kedalaman tidak dibatasi, 2 atribut acak per cabang, bootstrap, pembagian 80:20 bertingkat (stratified), dan `random_state` 42.
 
-| Kode | Prioritas | Kondisi (IF) | Hasil (THEN) |
-|---|---|---|---|
-| R1 | 1 | Aturan angkatan belum lengkap atau bermasalah | Status = Evaluasi Ditunda |
-| R2 | 2 | Nilai bukan angka atau di luar rentang 0–100 | Status = Masukan Ditolak |
-| R3 | 3 | Kehadiran atau salah satu nilai komponen belum diisi | Status = Data Belum Lengkap |
-| R4 / R5 | 4 / 5 | Kehadiran ≥ 80 / < 80 | Kehadiran mencapai / di bawah batas minimal |
-| R6 / R7 | 6 / 7 | Nilai Kode Etik ≥ / < KKM Kode Etik | Kode Etik mencapai / di bawah KKM |
-| R8 / R9 | 8 / 9 | Nilai Hukum Acara ≥ / < KKM Hukum Acara | Hukum Acara mencapai / di bawah KKM |
-| R10 / R11 | 10 / 11 | Nilai Tugas Praktik ≥ / < KKM Tugas Praktik | Tugas Praktik mencapai / di bawah KKM |
-| R12 / R13 | 12 / 13 | Nilai Keaktifan ≥ / < KKM Keaktifan | Keaktifan mencapai / di bawah KKM |
-| R14 / R15 | 14 / 15 | Nilai Simulasi UPA ≥ / < KKM Simulasi UPA | Simulasi UPA mencapai / di bawah KKM |
-| R16 | 16 | Kehadiran dan kelima komponen mencapai batas | Status = Lulus |
-| R17 | 17 | Kehadiran atau salah satu komponen di bawah batas | Status = Belum Lulus (alasan menyebut komponennya) |
+Status resmi (`status_aktual`) diisi staf dan tidak pernah diubah oleh hasil klasifikasi. Riwayat evaluasi dari versi aplikasi sebelumnya tetap tersimpan di tabel arsip `versi_aturan`, `aturan_evaluasi`, `hasil_evaluasi`, dan `jejak_aturan`.
 
-R4–R15 menambah fakta antara `<komponen>_memenuhi`, sehingga kesimpulan R16/R17 baru terpenuhi pada siklus ketujuh. KKM komponen yang belum dipetakan pada kurikulum angkatan memakai default 70 dan ditandai "(default)" pada snapshot fakta.
+## Data latihan
 
-Status aktual pada penilaian tetap menjadi keputusan resmi staf. Hasil Forward Chaining adalah bahan pemeriksaan; Rekapitulasi dan Dasbor menampilkan kesesuaian keduanya serta cakupan aturan.
+Semua peserta bawaan adalah data simulasi. Label Lulus diberikan bila kehadiran minimal 80 dan kelima nilai lain masing-masing minimal 70. Sesudah itu, 8 dari 100 label setiap angkatan selesai dibalik dengan seed tetap.
+
+**Batas 80 dan 70 adalah asumsi simulasi, bukan ketentuan resmi Propindo.** Sebaran label dan nomor peserta yang dibalik tercatat di [ml-service/DATA-LATIHAN.md](ml-service/DATA-LATIHAN.md).
 
 ## Teknologi
 
 - **Aplikasi web:** Laravel 11, PHP 8.5, Blade, Tailwind CSS 4, dan Vite.
+- **Layanan klasifikasi:** Python 3.10, FastAPI, dan scikit-learn.
 - **Database:** MySQL.
 
 ## Prasyarat
@@ -51,6 +47,7 @@ Status aktual pada penilaian tetap menjadi keputusan resmi staf. Hasil Forward C
 - PHP **8.5** dengan ekstensi yang diperlukan Laravel dan PhpSpreadsheet.
 - Composer.
 - Node.js dan npm.
+- Python 3.10.
 - MySQL.
 
 ## Menjalankan di Windows
@@ -76,9 +73,7 @@ npm install
 npm run build
 ```
 
-Instalasi bersih (`php artisan migrate:fresh --seed`) membuat 2 akun, 3 angkatan, 250 peserta beserta penilaian, kurikulum PROPINDO-V1 (KKM Kode Etik 75, Hukum Acara dan komponen lain 70) yang dipasang ke setiap angkatan, serta aturan Versi 2 (R1–R17) sebagai versi aktif. Belum ada hasil evaluasi; jalankan dari menu **Evaluasi Kelulusan** → **Evaluasi seluruh peserta**.
-
-Pada database yang sudah ada, `php artisan migrate` menghapus tabel model lama dan membuat tabel aturan, lalu `php artisan db:seed --class=AturanEvaluasiSeeder` membuat aturan default bagi angkatan yang belum mempunyai versi aturan.
+Instalasi baru berisi 2 akun, 3 angkatan, 250 peserta beserta nilainya, dan kurikulum PROPINDO-V1. Belum ada model atau hasil klasifikasi.
 
 Seeder menyediakan akun berikut untuk pengembangan lokal:
 
@@ -89,7 +84,15 @@ Seeder menyediakan akun berikut untuk pengembangan lokal:
 
 Kredensial ini hanya untuk lingkungan pengembangan lokal. Ganti atau hapus sebelum menggunakan lingkungan bersama maupun produksi.
 
-### 2. Jalankan aplikasi
+### 2. Siapkan layanan klasifikasi
+
+```powershell
+cd ml-service
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 3. Jalankan aplikasi
 
 Dari root repository:
 
@@ -97,22 +100,55 @@ Dari root repository:
 .\start-dev.bat
 ```
 
-Atau jalankan langsung:
+Perintah itu menyalakan Laravel di <http://127.0.0.1:8000> dan layanan klasifikasi di <http://127.0.0.1:8001>. Port dapat diatur dengan `SIPKPA_LARAVEL_PORT` dan `SIPKPA_ML_PORT`.
+
+Untuk menyalakannya sendiri, pakai dua terminal. Alamat layanan dibaca dari `ML_SERVICE_URL` di `webapp/.env`.
+
+```powershell
+cd ml-service
+.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8001
+```
 
 ```powershell
 cd webapp
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Aplikasi tersedia pada <http://127.0.0.1:8000>. Port dapat diatur dengan `SIPKPA_LARAVEL_PORT`.
+### 4. Latih model pertama
 
-## Menjalankan pengujian
+1. Masuk sebagai admin akademik dan buka **Model Klasifikasi**.
+2. Isi nama model, lalu pilih **Latih dan uji model**.
+3. Periksa hasil ujinya, lalu pilih **Aktifkan model ini**.
+4. Buka **Klasifikasi Kelulusan** dan pilih **Klasifikasi semua peserta** pada angkatan berjalan.
 
-Pengujian aplikasi Laravel (termasuk unit test mesin inferensi Versi 1 dan aturan berlapis Versi 2):
+Berkas model tersimpan di `ml-service/models` dan tidak ikut Git. Di komputer lain, latih model lagi.
+
+## Memperbarui database yang sudah ada
+
+Cadangkan database terlebih dahulu. Jangan memakai `migrate:fresh` dan jangan membatalkan migrasi lama, karena keduanya menghapus data.
 
 ```powershell
 cd webapp
-php artisan test
+php artisan migrate
+php artisan db:seed --class=LabelKelulusanSeeder
+```
+
+Perintah pertama hanya menambah tabel. Perintah kedua mengganti status resmi 200 peserta simulasi Angkatan X dan XI sesuai aturan data latihan. **Jangan jalankan perintah kedua pada database berisi data peserta asli.** Setelah itu, latih dan aktifkan model seperti langkah 4 di atas.
+
+## Menjalankan pengujian
+
+Pengujian aplikasi Laravel (memakai SQLite di memori dan layanan tiruan):
+
+```powershell
+cd webapp
+vendor\bin\phpunit
+```
+
+Pengujian layanan klasifikasi:
+
+```powershell
+cd ml-service
+.\venv\Scripts\python.exe -m unittest test_api
 ```
 
 Pengujian frontend dan pagination:
@@ -133,4 +169,4 @@ npm run build
 
 - Jangan commit `webapp/.env`, kredensial database, atau rahasia aplikasi.
 - Pastikan MySQL berjalan sebelum migrasi dan sebelum menggunakan aplikasi.
-- Aturan default merupakan asumsi simulasi; ketentuan PKPA perlu dikonfirmasi kepada Propindo sebelum dipakai.
+- Layanan klasifikasi tidak memakai login. Jalankan hanya di `127.0.0.1`.
