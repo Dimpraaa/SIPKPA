@@ -46,4 +46,21 @@ class PesertaPkpa extends Model
         return $this->hasOne(HasilEvaluasi::class, 'peserta_id')
             ->ofMany(['waktu_evaluasi' => 'max', 'id' => 'max']);
     }
+
+    public function hasilKlasifikasi(): HasMany
+    {
+        return $this->hasMany(HasilKlasifikasi::class, 'peserta_id');
+    }
+
+    /** Hasil klasifikasi terbaru tanpa rincian pohon. */
+    public function klasifikasiTerbaru(): HasOne
+    {
+        return $this->hasOne(HasilKlasifikasi::class, 'peserta_id')->select(HasilKlasifikasi::KOLOM_RINGKAS)
+            ->ofMany(['waktu_klasifikasi' => 'max', 'id' => 'max']);
+    }
+
+    public function dataModel(): HasMany
+    {
+        return $this->hasMany(DataModel::class, 'peserta_id');
+    }
 }

@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\AngkatanPkpa;
 use App\Models\HasilEvaluasi;
 use App\Models\PenilaianPkpa;
+use App\Models\PesertaPkpa;
 use App\Models\User;
 use App\Models\VersiAturan;
 use App\Services\AcademicReportService;
+use Database\Seeders\LabelKelulusanSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -74,15 +76,10 @@ class ProjectInitializationTest extends TestCase
             $this->assertCount(100, $penilaian);
             $this->assertSame(0, $penilaian->where('status_aktual', 'Belum Ditentukan')->count());
 
-            $memenuhiKriteria = $penilaian->filter(fn (PenilaianPkpa $nilai): bool => $nilai->persen_kehadiran >= 80 && $nilai->nilai_kode_etik >= 75
-            );
-            $diBawahKriteria = $penilaian->diff($memenuhiKriteria);
-            $noise = $memenuhiKriteria->where('status_aktual', 'Tidak Lulus')->count()
-                + $diBawahKriteria->where('status_aktual', 'Lulus')->count();
-
-            $this->assertSame(8, $noise);
-            $this->assertGreaterThan(0.5, $memenuhiKriteria->where('status_aktual', 'Lulus')->count() / $memenuhiKriteria->count());
-            $this->assertGreaterThan(0.5, $diBawahKriteria->where('status_aktual', 'Tidak Lulus')->count() / $diBawahKriteria->count());
+            $dibalik = $angkatan->peserta->filter(fn (PesertaPkpa $peserta): bool => LabelKelulusanSeeder::labelAturan($peserta->penilaian) !== $peserta->penilaian->status_aktual)
+                ->map(fn (PesertaPkpa $peserta): int => (int) substr($peserta->nomor_peserta, -3))->sort()->values()->all();
+            $this->assertSame(LabelKelulusanSeeder::DIBALIK[$angkatan->kode_angkatan === 'PKPA-X' ? 'X' : 'XI'], $dibalik);
+            $this->assertSame($kode === 'PKPA-X' ? 25 : 37, $penilaian->where('status_aktual', 'Lulus')->count());
         }
 
         $aktif = AngkatanPkpa::with('peserta.penilaian')->where('kode_angkatan', 'PKPA-XII')->firstOrFail();
@@ -98,6 +95,32 @@ class ProjectInitializationTest extends TestCase
             $this->assertGreaterThanOrEqual(0, PenilaianPkpa::min($fitur));
             $this->assertLessThanOrEqual(100, PenilaianPkpa::max($fitur));
         }
+    }
+
+    public function test_label_uses_all_six_scores_with_inclusive_limits(): void
+    {
+        $nilai = fn (array $ubah = []): PenilaianPkpa => new PenilaianPkpa([
+            'persen_kehadiran' => 80, 'nilai_kode_etik' => 70, 'nilai_hukum_acara' => 70,
+            'nilai_tugas_praktik' => 70, 'nilai_keaktifan' => 70, 'nilai_simulasi_upa' => 70, ...$ubah,
+        ]);
+
+        $this->assertSame('Lulus', LabelKelulusanSeeder::labelAturan($nilai()));
+        foreach (array_keys(PenilaianPkpa::FEATURE_LABELS) as $atribut) {
+            $batas = $atribut === 'persen_kehadiran' ? 79.99 : 69.99;
+            $this->assertSame('Tidak Lulus', LabelKelulusanSeeder::labelAturan($nilai([$atribut => $batas])), $atribut);
+        }
+    }
+
+    public function test_label_seeder_changes_only_the_simulated_finished_cohorts(): void
+    {
+        $lain = PenilaianPkpa::factory()->create(['status_aktual' => 'Belum Ditentukan']);
+        $peserta = PesertaPkpa::factory()->create(['nomor_peserta' => 'PROPINDO-X-001']);
+        $nilai = PenilaianPkpa::factory()->for($peserta, 'peserta')->create(['persen_kehadiran' => 50, 'status_aktual' => 'Lulus']);
+
+        $this->seed(LabelKelulusanSeeder::class);
+
+        $this->assertSame('Tidak Lulus', $nilai->fresh()->status_aktual);
+        $this->assertSame('Belum Ditentukan', $lain->fresh()->status_aktual);
     }
 
     public function test_reseeding_preserves_participant_and_assessment_identities_without_duplicates(): void

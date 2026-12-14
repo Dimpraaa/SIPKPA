@@ -51,11 +51,11 @@ class DatabaseSeeder extends Seeder
                     ],
                 );
 
-                // Keputusan resmi staf (status_aktual) disimulasikan dengan beberapa perbedaan
-                // agar kesesuaian hasil Forward Chaining dengan keputusan staf dapat diuji (3.7).
-                $pesertaBerbeda = $dataAngkatan['status'] === 'selesai'
-                    ? fake()->randomElements(range(1, $dataAngkatan['jumlah']), 8)
-                    : [];
+                // Undian nomor peserta yang labelnya dibalik (LabelKelulusanSeeder::DIBALIK). Hasilnya tidak dipakai di sini,
+                // tetapi undian harus tetap ada supaya nilai acak berikutnya sama dengan data yang sudah beredar.
+                if ($dataAngkatan['status'] === 'selesai') {
+                    fake()->randomElements(range(1, $dataAngkatan['jumlah']), 8);
+                }
 
                 for ($nomor = 1; $nomor <= $dataAngkatan['jumlah']; $nomor++) {
                     $nomorPeserta = sprintf('PROPINDO-%s-%03d', $dataAngkatan['kode'], $nomor);
@@ -70,17 +70,6 @@ class DatabaseSeeder extends Seeder
 
                     $penilaian = PenilaianPkpa::factory()->make(['peserta_id' => $peserta->id]);
 
-                    if ($dataAngkatan['status'] === 'selesai') {
-                        $memenuhiKriteria = $penilaian->persen_kehadiran >= 80
-                            && $penilaian->nilai_kode_etik >= 75;
-
-                        if (in_array($nomor, $pesertaBerbeda, true)) {
-                            $memenuhiKriteria = ! $memenuhiKriteria;
-                        }
-
-                        $penilaian->status_aktual = $memenuhiKriteria ? 'Lulus' : 'Tidak Lulus';
-                    }
-
                     PenilaianPkpa::updateOrCreate(
                         ['peserta_id' => $peserta->id],
                         $penilaian->getAttributes(),
@@ -89,6 +78,7 @@ class DatabaseSeeder extends Seeder
             }
         });
 
+        $this->call(LabelKelulusanSeeder::class);
         $this->call(AturanEvaluasiSeeder::class);
 
         $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, 250 peserta dan penilaian, serta aturan Forward Chaining Versi 2 (R1–R17) sebagai versi aktif tiap angkatan.');
