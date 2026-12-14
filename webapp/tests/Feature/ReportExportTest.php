@@ -143,8 +143,9 @@ class ReportExportTest extends TestCase
     {
         $user = User::factory()->create();
         $peserta = $this->participant(AngkatanPkpa::factory()->create(), 'Peserta KHS', 'KHS1', [0, 70, 80, 90, 100, 50]);
-        $this->classification($peserta, $user, 'Tidak Lulus', '2026-11-07 10:00:00');
         $this->actingAs($user);
+        $this->get(route('peserta.khs', $peserta))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->classification($peserta, $user, 'Tidak Lulus', '2026-11-07 10:00:00');
 
         $detail = $this->get(route('peserta.show', $peserta));
 
