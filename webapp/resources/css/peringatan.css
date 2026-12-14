@@ -18,12 +18,12 @@
     .peringatan-indicators ul { @apply grid gap-1 text-xs leading-5; }
     .peringatan-indicators li { @apply flex justify-between gap-3; }
     .peringatan-indicators li > span:last-child { @apply whitespace-nowrap; }
-    .peringatan-evaluasi { min-width: 13rem; }
+    .peringatan-klasifikasi { min-width: 13rem; }
     .peringatan-table .peserta-detail { @apply whitespace-nowrap; }
     .peringatan-stale { @apply mt-1 text-xs leading-5; color: var(--warning); }
     .peringatan-threshold, .peringatan-condition { @apply mt-1 block text-xs leading-5 text-slate-600; }
     .peringatan-below { @apply font-medium; color: var(--warning); }
-    .peringatan-page:has(.evaluasi-dialog[open]) { overflow: hidden; }
+    .peringatan-page:has(.klasifikasi-dialog[open]) { overflow: hidden; }
 
     @media (max-width: 1279px) {
         .peringatan-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -38,6 +38,6 @@
         .peringatan-export-actions { @apply w-full; }
         .peringatan-export-actions a { @apply flex-1; }
         .peringatan-table-help { @apply px-4; }
-        .peringatan-page .evaluasi-dialog-footer .flex > a { width: 100%; }
+        .peringatan-page .klasifikasi-dialog-footer .flex > a { width: 100%; }
     }
 }

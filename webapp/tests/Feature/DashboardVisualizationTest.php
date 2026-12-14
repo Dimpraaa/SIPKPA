@@ -3,11 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilEvaluasi;
+use App\Models\HasilKlasifikasi;
+use App\Models\ModelKlasifikasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
-use App\Services\EvaluasiKelulusanService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -16,7 +16,7 @@ class DashboardVisualizationTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_dashboard_separates_actual_status_and_academic_averages_from_latest_evaluations(): void
+    public function test_dashboard_separates_actual_status_and_academic_averages_from_latest_classifications(): void
     {
         $fixture = $this->dashboardFixture();
         $this->actingAs($fixture['user']);
@@ -24,34 +24,30 @@ class DashboardVisualizationTest extends TestCase
         $response = $this->get(route('dashboard'));
 
         $response->assertOk()->assertSee('Dasbor')->assertSee('Rata-rata Nilai per Angkatan')
-            ->assertSee('Status Kelulusan Aktual')->assertSee('Hasil Evaluasi Forward Chaining')
-            ->assertSee('Pengujian aturan')->assertSee('Pilih angkatan untuk cakupan aturan')
-            ->assertDontSee('LUA-')->assertDontSee('Random Forest')->assertDontSee('prediksi');
-        $response->assertSeeText('Sudah dievaluasi')->assertSeeText('Belum dievaluasi')
+            ->assertSee('Status Resmi Peserta')->assertSee('Hasil Klasifikasi')
+            ->assertSee('Model yang dipakai')->assertSee('Model Dasbor')->assertDontSee('Forward Chaining');
+        $response->assertSeeText('Sudah diklasifikasi')->assertSeeText('Belum diklasifikasi')
             ->assertSeeText('1 peserta (33,3%)')->assertSeeText('2 peserta (66,7%)')
-            ->assertSee('Evaluasi terbaru per peserta');
+            ->assertSee('Hasil terbaru setiap peserta');
         $this->assertSame([
-            'peserta' => 5, 'lulus' => 1, 'perhatian' => 2, 'dievaluasi' => 3, 'belum_evaluasi' => 2,
+            'peserta' => 5, 'lulus' => 1, 'tidak_lulus' => 2, 'diklasifikasi' => 3, 'belum_diklasifikasi' => 2,
         ], $response->viewData('ringkasan'));
         $this->assertSame([
             'dinilai' => 4, 'belum_dinilai' => 1, 'status_ditentukan' => 3,
             'lulus' => 1, 'tidak_lulus' => 2, 'belum_ditentukan' => 1,
         ], $response->viewData('akademik'));
         $chartData = $this->chartData($response);
-        $this->assertSame(['akademik', 'aktual', 'evaluasi'], array_keys($chartData));
+        $this->assertSame(['akademik', 'aktual', 'klasifikasi'], array_keys($chartData));
         $this->assertSame(['Angkatan X', 'Angkatan XI', 'Angkatan XII'], $chartData['akademik']['labels']);
         $this->assertSame([42, 0, 75], $chartData['akademik']['values']);
         $this->assertSame([1, 2, 1, 1], $chartData['aktual']['values']);
-        $this->assertSame(['Lulus', 'Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'Masukan Ditolak'], $chartData['evaluasi']['labels']);
-        $this->assertSame([1, 2, 0, 0, 0], $chartData['evaluasi']['values']);
+        $this->assertSame(['Lulus', 'Tidak Lulus'], $chartData['klasifikasi']['labels']);
+        $this->assertSame([1, 2], $chartData['klasifikasi']['values']);
         $this->assertSame([2, 1, 1], $chartData['akademik']['counts']);
         $this->assertSame([50.0, 0.0, null], array_column($response->viewData('tren'), 'persentase_kelulusan'));
         $this->assertSame([90.0, 0.0, 75.0], array_column(array_column($response->viewData('tren'), 'rata_rata'), 'persen_kehadiran'));
-        $pengujian = $response->viewData('pengujian');
-        $this->assertSame([3, 1, 33.33], [$pengujian['dibandingkan'], $pengujian['sesuai'], $pengujian['kesesuaian']]);
-        $this->assertNull($pengujian['cakupan']);
         $this->assertCount(3, $response->viewData('riwayat'));
-        $this->assertDatabaseCount('hasil_evaluasi', 5);
+        $this->assertDatabaseCount('hasil_klasifikasi', 5);
     }
 
     public function test_cohort_filter_scopes_both_visualizations_summaries_history_and_navigation(): void
@@ -63,7 +59,7 @@ class DashboardVisualizationTest extends TestCase
 
         $response->assertOk();
         $this->assertSame([
-            'peserta' => 3, 'lulus' => 1, 'perhatian' => 1, 'dievaluasi' => 2, 'belum_evaluasi' => 1,
+            'peserta' => 3, 'lulus' => 1, 'tidak_lulus' => 1, 'diklasifikasi' => 2, 'belum_diklasifikasi' => 1,
         ], $response->viewData('ringkasan'));
         $chartData = $this->chartData($response);
         $this->assertSame([1, 1, 0, 1], $chartData['aktual']['values']);
@@ -71,19 +67,14 @@ class DashboardVisualizationTest extends TestCase
         $this->assertSame([42], $chartData['akademik']['values']);
         $this->assertSame(2, $response->viewData('akademik')['dinilai']);
         $response->assertSee(route('peserta.index', ['angkatan_id' => $fixture['x']->id]))
-            ->assertSee(route('evaluasi.index', ['angkatan_id' => $fixture['x']->id]))
+            ->assertSee(route('klasifikasi.index', ['angkatan_id' => $fixture['x']->id]))
             ->assertSee(route('laporan.berisiko', ['angkatan_id' => $fixture['x']->id]))
-            ->assertSee('Versi 1')->assertDontSee('S01');
-        $pengujian = $response->viewData('pengujian');
-        $this->assertSame(['R4', 'R6'], $pengujian['aturan_dijalankan']);
-        $this->assertSame(17, $pengujian['aturan_aktif']);
-        $this->assertSame(11.76, $pengujian['cakupan']);
-        $this->assertSame([2, 0], [$pengujian['dibandingkan'], $pengujian['sesuai']]);
+            ->assertSee('Model Dasbor');
         $this->assertCount(2, $response->viewData('riwayat'));
         $response->assertSeeText('1 peserta (50,0%)');
         $response = $this->get(route('dashboard', ['angkatan_id' => $fixture['xii']->id]));
-        $response->assertOk()->assertSee('Belum ada hasil evaluasi tersimpan.')->assertSee('Belum ada versi aktif')
-            ->assertSee('id="aktual-chart"', false)->assertSee('id="akademik-chart"', false)->assertDontSee('id="evaluasi-chart"', false);
+        $response->assertOk()->assertSee('Belum ada hasil klasifikasi.')
+            ->assertSee('id="aktual-chart"', false)->assertSee('id="akademik-chart"', false)->assertDontSee('id="klasifikasi-chart"', false);
         $this->assertSame([0, 0, 1, 0], $this->chartData($response)['aktual']['values']);
         $this->assertSame(['Angkatan XII'], $this->chartData($response)['akademik']['labels']);
         $this->get(route('dashboard', ['angkatan_id' => $fixture['xi']->id]))->assertOk()
@@ -96,10 +87,10 @@ class DashboardVisualizationTest extends TestCase
 
         $response = $this->get(route('dashboard'));
 
-        $response->assertOk()->assertSee('Belum ada hasil evaluasi tersimpan.')->assertSee('Belum ada penilaian')->assertSee('Belum ada angkatan berjalan')
+        $response->assertOk()->assertSee('Belum ada hasil klasifikasi.')->assertSee('Belum ada penilaian')->assertSee('Belum ada angkatan berjalan')
             ->assertDontSee('id="akademik-chart"', false)->assertDontSee('id="aktual-chart"', false)
-            ->assertDontSee('id="evaluasi-chart"', false)->assertSeeText('0 peserta (—)');
-        $this->assertNull($response->viewData('pengujian')['kesesuaian']);
+            ->assertDontSee('id="klasifikasi-chart"', false)->assertSeeText('0 peserta (—)');
+        $response->assertSee('Belum ada model aktif');
         $this->assertSame([0, 0, 0, 0], $this->chartData($response)['aktual']['values']);
         $this->assertSame([], $this->chartData($response)['akademik']['labels']);
 
@@ -182,22 +173,21 @@ class DashboardVisualizationTest extends TestCase
         $xii = AngkatanPkpa::factory()->create(['nama_angkatan' => 'Angkatan XII', 'tanggal_mulai' => '2026-10-01']);
         $xi = AngkatanPkpa::factory()->create(['nama_angkatan' => 'Angkatan XI', 'tanggal_mulai' => '2025-06-01', 'status_angkatan' => 'selesai']);
         $x = AngkatanPkpa::factory()->create(['nama_angkatan' => 'Angkatan X', 'tanggal_mulai' => '2025-01-01', 'status_angkatan' => 'selesai']);
-        $versiX = app(EvaluasiKelulusanService::class)->buatVersiDefault($x);
+        $model = ModelKlasifikasi::factory()->create(['nama_model' => 'Model Dasbor', 'aktif' => true]);
         $first = $this->assessment($x, [100, 80, 60, 40, 20, 0], 'Lulus');
         $second = $this->assessment($x, [80, 60, 40, 20, 0, 100], 'Tidak Lulus');
         PesertaPkpa::factory()->for($x, 'angkatan')->create();
         $third = $this->assessment($xi, [0, 0, 0, 0, 0, 0], 'Tidak Lulus');
         $this->assessment($xii, [75, 75, 75, 75, 75, 75], 'Belum Ditentukan');
         foreach ([
-            [$first, 'Belum Lulus', '2026-11-07 10:00:00'],
+            [$first, 'Tidak Lulus', '2026-11-07 10:00:00'],
             [$first, 'Lulus', '2026-11-06 10:00:00'],
-            [$second, 'Belum Lulus', '2026-11-07 10:00:00'],
+            [$second, 'Tidak Lulus', '2026-11-07 10:00:00'],
             [$second, 'Lulus', '2026-11-07 10:00:00'],
-            [$third, 'Belum Lulus', '2026-11-07 10:00:00'],
+            [$third, 'Tidak Lulus', '2026-11-07 10:00:00'],
         ] as [$nilai, $status, $date]) {
-            HasilEvaluasi::factory()->withJejak($status === 'Lulus' ? 'R6' : 'R4')->create([
-                'peserta_id' => $nilai->peserta_id, 'petugas_id' => $user->id, 'status' => $status, 'waktu_evaluasi' => $date,
-                'versi_id' => $nilai->id === $third->id ? null : $versiX->id,
+            HasilKlasifikasi::factory()->create([
+                'peserta_id' => $nilai->peserta_id, 'model_id' => $model->id, 'petugas_id' => $user->id, 'status' => $status, 'waktu_klasifikasi' => $date,
             ]);
         }
 

@@ -3,9 +3,9 @@
         <x-slot:actions>
             <div class="flex flex-wrap gap-3">
                 <a class="btn-secondary" href="{{ route('peserta.edit', $peserta) }}">Ubah data</a>
-                <form method="POST" action="{{ route('evaluasi.peserta', $peserta) }}" data-busy>
+                <form method="POST" action="{{ route('klasifikasi.peserta', $peserta) }}" data-busy>
                     @csrf
-                    <button type="submit" class="btn">Jalankan evaluasi</button>
+                    <button type="submit" class="btn" @disabled(! $adaModelAktif || $nilaiKosong)>Jalankan klasifikasi</button>
                 </form>
                 <form method="POST" action="{{ route('peserta.destroy', $peserta) }}" data-confirm="Hapus peserta beserta penilaiannya?">
                     @csrf
@@ -19,7 +19,7 @@
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <a class="link inline-flex min-h-11 items-center gap-1 text-xs" href="{{ route('peserta.index', ['angkatan_id' => $peserta->angkatan_id]) }}"><x-icon name="chevron-left" class="size-4" /> Peserta {{ $peserta->angkatan->nama_angkatan }}</a>
         @if ($peserta->penilaian)
-            <a class="btn-secondary" href="{{ route('peserta.khs', $peserta) }}"><x-icon name="download" /> Cetak KHS &amp; Evaluasi (PDF)</a>
+            <a class="btn-secondary" href="{{ route('peserta.khs', $peserta) }}"><x-icon name="download" /> Cetak KHS (PDF)</a>
         @endif
     </div>
 
@@ -42,7 +42,7 @@
         <section class="panel p-6 lg:col-span-2">
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div><p class="eyebrow">Nilai terkini</p><h2 class="section-title mt-2">Komponen penilaian</h2></div>
-                <div><p class="mb-1 text-[10px] text-slate-500">Status kelulusan aktual</p><x-status :value="$peserta->penilaian?->status_aktual ?? 'Belum dinilai'" /></div>
+                <div><p class="mb-1 text-[10px] text-slate-500">Status resmi</p><x-status :value="$peserta->penilaian?->status_aktual ?? 'Belum dinilai'" /></div>
             </div>
             <div class="detail-score-grid">
                 @foreach ($features as $name => $label)
@@ -59,39 +59,51 @@
         </section>
     </div>
 
-    <section class="panel mb-6 p-6" aria-labelledby="evaluasi-terbaru-title" data-evaluasi-terbaru>
-        <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div><p class="eyebrow">Forward Chaining</p><h2 id="evaluasi-terbaru-title" class="section-title mt-2">Hasil evaluasi terbaru dan jejak aturan</h2>
-                <p class="mt-2 text-xs leading-6 text-slate-600">Versi aturan aktif angkatan: {{ $peserta->angkatan->versiAturanAktif?->kode_versi ?? 'belum tersedia' }} · <a class="link" href="{{ route('aturan.index', ['angkatan_id' => $peserta->angkatan_id]) }}">lihat aturan</a>. Status aktual di atas adalah keputusan resmi staf dan dicatat terpisah.</p></div>
-            @if ($peserta->evaluasiTerbaru && $peserta->penilaian && $peserta->penilaian->updated_at->greaterThan($peserta->evaluasiTerbaru->waktu_evaluasi))
-                <p class="text-xs font-medium text-amber-700">Nilai telah diperbarui setelah evaluasi ini. Jalankan evaluasi ulang.</p>
-            @endif
+    @php($terbaru = $peserta->klasifikasiTerbaru)
+    <section class="panel mb-6 overflow-hidden" aria-labelledby="klasifikasi-terbaru-title">
+        <div class="section-heading">
+            <div><h2 id="klasifikasi-terbaru-title" class="section-title">Hasil klasifikasi terbaru</h2><p>Hasil ini bahan peninjauan staf dan tidak mengubah status resmi di atas.</p></div>
+            @if ($terbaru)<a class="btn-secondary" href="{{ route('klasifikasi.show', $terbaru) }}">Lihat rincian perhitungan</a>@endif
         </div>
-        @if ($peserta->evaluasiTerbaru)
-            <x-jejak-evaluasi :hasil="$peserta->evaluasiTerbaru" />
+        @if ($terbaru)
+            <dl class="metric-strip">
+                <div><dt>Hasil</dt><dd class="tracking-normal!"><x-status :value="$terbaru->status" /></dd></div>
+                <div><dt>Peluang Lulus</dt><dd>{{ $terbaru->persenLulus() }}</dd></div>
+                <div><dt>Peluang Tidak Lulus</dt><dd>{{ $terbaru->persenTidakLulus() }}</dd></div>
+                <div><dt>Model</dt><dd class="text-base! tracking-normal!">{{ $terbaru->model->nama_model }}</dd><p>{{ $terbaru->waktu_klasifikasi->format('d/m/Y H:i') }} · {{ $terbaru->petugas->nama_lengkap }}</p></div>
+            </dl>
         @else
-            <p class="empty">Belum ada evaluasi untuk peserta ini.</p>
+            <p class="empty">Belum ada hasil klasifikasi untuk peserta ini.</p>
+        @endif
+        @if ($nilaiKosong || ! $adaModelAktif || ($terbaru && ($terbaru->nilaiBerubah($peserta->penilaian) || ($bagianData[$terbaru->model_id] ?? null) === 'latih')))
+            <div class="grid gap-2 px-6 py-4 text-xs leading-5 text-slate-600">
+                @if ($nilaiKosong)<p>Klasifikasi belum dapat dijalankan. Nilai yang belum diisi: {{ implode(', ', $nilaiKosong) }}.</p>@endif
+                @if (! $adaModelAktif)<p>Klasifikasi belum dapat dijalankan karena belum ada model aktif.</p>@endif
+                @if ($terbaru && $terbaru->nilaiBerubah($peserta->penilaian))<p class="font-medium text-amber-700">Nilai sudah berubah setelah hasil ini dibuat. Jalankan klasifikasi lagi.</p>@endif
+                @if ($terbaru && ($bagianData[$terbaru->model_id] ?? null) === 'latih')<p>Peserta ini termasuk data latih model tersebut, jadi hasilnya tidak dapat dipakai untuk menilai ketepatan model.</p>@endif
+            </div>
         @endif
     </section>
 
     <section data-pagination-region="riwayat-peserta" class="panel overflow-hidden" aria-labelledby="riwayat-title">
         <div class="p-6">
-            <h2 id="riwayat-title" class="font-bold">Riwayat evaluasi</h2>
-            <p class="mt-2 text-xs leading-6 text-slate-600">Setiap hasil menyimpan snapshot fakta dan versi aturan saat evaluasi, sehingga hasil lama tetap dapat diperiksa walaupun nilai atau aturan berubah.</p>
+            <h2 id="riwayat-title" class="font-bold">Riwayat klasifikasi</h2>
+            <p class="mt-2 text-xs leading-6 text-slate-600">Hasil lama tetap tersimpan beserta nilai dan model yang dipakai saat itu.</p>
         </div>
-        <div class="overflow-x-auto" role="region" aria-label="Riwayat evaluasi peserta" tabindex="0">
+        <div class="overflow-x-auto" role="region" aria-label="Riwayat klasifikasi peserta" tabindex="0">
             <table class="w-full">
-                <thead class="bg-slate-50"><tr><th scope="col">Waktu / Versi</th><th scope="col">Kesimpulan</th><th scope="col">Jejak aturan</th><th scope="col">Alasan</th></tr></thead>
+                <thead class="bg-slate-50"><tr><th scope="col">Waktu</th><th scope="col">Hasil</th><th scope="col" class="text-right">Peluang Lulus</th><th scope="col">Model</th><th scope="col" class="text-right">Tindakan</th></tr></thead>
                 <tbody>
                     @forelse ($riwayat as $item)
                         <tr>
-                            <td class="whitespace-nowrap tabular-nums">{{ $item->waktu_evaluasi->format('d/m/Y H:i') }}<p class="mt-1 text-xs text-slate-500">{{ $item->versi?->kode_versi ?? 'Versi —' }} · {{ $item->petugas->nama_lengkap }}</p></td>
+                            <td class="whitespace-nowrap tabular-nums">{{ $item->waktu_klasifikasi->format('d/m/Y H:i') }}<p class="mt-1 text-xs text-slate-500">{{ $item->petugas->nama_lengkap }}</p></td>
                             <td class="whitespace-nowrap"><x-status :value="$item->status" /></td>
-                            <td class="whitespace-nowrap font-semibold">{{ $item->ringkasanJejak() }}</td>
-                            <td class="w-80 min-w-80 leading-relaxed text-slate-600">{{ $item->keterangan }}</td>
+                            <td class="text-right tabular-nums">{{ $item->persenLulus() }}</td>
+                            <td>{{ $item->model->nama_model }}@if (($bagianData[$item->model_id] ?? null) === 'latih')<p class="mt-1 text-xs text-slate-500">Termasuk data latih</p>@endif</td>
+                            <td class="text-right"><a class="peserta-detail whitespace-nowrap" href="{{ route('klasifikasi.show', $item) }}">Lihat rincian</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="empty">Belum ada evaluasi untuk peserta ini.</td></tr>
+                        <tr><td colspan="5" class="empty">Belum ada hasil klasifikasi untuk peserta ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>

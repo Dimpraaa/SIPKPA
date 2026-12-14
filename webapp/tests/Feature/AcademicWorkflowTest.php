@@ -3,13 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilEvaluasi;
+use App\Models\HasilKlasifikasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
 use App\Services\PenilaianImportService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -71,15 +72,35 @@ class AcademicWorkflowTest extends TestCase
         $this->assertModelMissing($peserta);
     }
 
-    public function test_evaluation_history_prevents_participant_deletion(): void
+    public function test_classification_training_and_archived_history_prevent_participant_deletion(): void
     {
-        $this->actingAs(User::factory()->create());
-        $hasil = HasilEvaluasi::factory()->withJejak('R6')->create();
+        $petugas = User::factory()->create();
+        $this->actingAs($petugas);
+        $hasil = HasilKlasifikasi::factory()->create();
+        $dataModel = $hasil->model->data()->create(['peserta_id' => PesertaPkpa::factory()->create()->id, 'bagian' => 'latih', 'nilai' => [], 'label' => 'Lulus']);
+        $arsip = PesertaPkpa::factory()->create();
+        DB::table('hasil_evaluasi')->insert(['peserta_id' => $arsip->id, 'petugas_id' => $petugas->id, 'status' => 'Lulus', 'keterangan' => 'Arsip', 'snapshot_fakta' => '{}', 'waktu_evaluasi' => now()]);
 
-        $this->delete(route('peserta.destroy', $hasil->peserta))->assertSessionHasErrors('peserta');
+        foreach ([$hasil->peserta, $dataModel->peserta, $arsip] as $peserta) {
+            $this->delete(route('peserta.destroy', $peserta))->assertSessionHasErrors('peserta');
+            $this->assertModelExists($peserta);
+        }
+    }
 
-        $this->assertModelExists($hasil);
-        $this->assertModelExists($hasil->peserta);
+    public function test_empty_grade_is_stored_as_null_and_kept_distinct_from_zero(): void
+    {
+        $angkatan = AngkatanPkpa::factory()->create();
+        $this->actingAs(User::factory()->create())->post(route('peserta.store'), [
+            'angkatan_id' => $angkatan->id, 'nomor_peserta' => 'PKPA-UJI-1', 'nama_lengkap' => 'Peserta Uji', 'jenis_kelamin' => 'L',
+            'email' => 'uji@example.com', 'no_hp' => '081234567890', 'asal_kampus_s1' => 'Universitas Uji', 'ipk_s1' => 3.2,
+            'persen_kehadiran' => '0', 'nilai_kode_etik' => '', 'nilai_hukum_acara' => 80, 'nilai_tugas_praktik' => 80,
+            'nilai_keaktifan' => 80, 'nilai_simulasi_upa' => 80, 'status_aktual' => 'Belum Ditentukan',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $penilaian = PenilaianPkpa::sole();
+        $this->assertSame('0.00', $penilaian->persen_kehadiran);
+        $this->assertNull($penilaian->nilai_kode_etik);
+        $this->assertNull($penilaian->nilai_akhir_rata);
     }
 
     public function test_csv_import_updates_values_atomically_and_downloads_usable_template(): void

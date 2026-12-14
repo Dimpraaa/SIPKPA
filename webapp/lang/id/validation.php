@@ -29,8 +29,7 @@ return [
         'persen_kehadiran' => 'Persentase kehadiran', 'nilai_kode_etik' => 'Nilai Kode Etik',
         'nilai_hukum_acara' => 'Nilai Hukum Acara', 'nilai_tugas_praktik' => 'Nilai Tugas Praktik',
         'nilai_keaktifan' => 'Nilai Keaktifan', 'nilai_simulasi_upa' => 'Nilai Simulasi UPA',
-        'status_aktual' => 'Status aktual', 'file' => 'Berkas import', 'nama_versi' => 'Nama versi model',
-        'n_estimators' => 'Jumlah pohon', 'max_depth' => 'Kedalaman maksimum', 'criterion' => 'Kriteria pemisahan',
+        'status_aktual' => 'Status resmi', 'file' => 'Berkas import', 'nama_model' => 'Nama model',
         'peserta_id' => 'Peserta', 'q' => 'Kata pencarian',
     ],
 ];

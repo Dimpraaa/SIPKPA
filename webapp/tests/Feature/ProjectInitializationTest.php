@@ -3,14 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilEvaluasi;
+use App\Models\HasilKlasifikasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
-use App\Models\VersiAturan;
 use App\Services\AcademicReportService;
 use Database\Seeders\LabelKelulusanSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -26,22 +26,26 @@ class ProjectInitializationTest extends TestCase
 
     public function test_times_stored_in_utc_before_timezone_change_are_shifted_to_wib_once(): void
     {
-        $lama = HasilEvaluasi::factory()->create(['waktu_evaluasi' => '2026-12-09 17:22:30']);
-        $baru = HasilEvaluasi::factory()->create(['waktu_evaluasi' => '2026-12-10 01:00:00']);
+        $peserta = PesertaPkpa::factory()->create();
+        $petugas = User::factory()->create();
+        $arsip = fn (string $waktu): int => DB::table('hasil_evaluasi')->insertGetId(['peserta_id' => $peserta->id, 'petugas_id' => $petugas->id, 'status' => 'Lulus', 'keterangan' => 'Arsip', 'snapshot_fakta' => '{}', 'waktu_evaluasi' => $waktu]);
+        $lama = $arsip('2026-12-09 17:22:30');
+        $baru = $arsip('2026-12-10 01:00:00');
+        $waktu = fn (int $id): string => DB::table('hasil_evaluasi')->where('id', $id)->value('waktu_evaluasi');
         $migrasi = require database_path('migrations/2026_12_10_000002_geser_waktu_tersimpan_utc_ke_wib.php');
 
         $migrasi->up();
 
-        $this->assertSame('2026-12-10 00:22:30', $lama->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-12-10 01:00:00', $baru->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-10 00:22:30', $waktu($lama));
+        $this->assertSame('2026-12-10 01:00:00', $waktu($baru));
 
         $migrasi->down();
 
-        $this->assertSame('2026-12-09 17:22:30', $lama->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-12-10 01:00:00', $baru->fresh()->waktu_evaluasi->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-09 17:22:30', $waktu($lama));
+        $this->assertSame('2026-12-10 01:00:00', $waktu($baru));
     }
 
-    public function test_seeder_creates_accounts_cohorts_and_default_rules_with_eight_simulated_staff_differences(): void
+    public function test_seeder_creates_accounts_cohorts_and_curriculum_with_eight_simulated_staff_differences(): void
     {
         $this->freezeTime();
 
@@ -51,16 +55,14 @@ class ProjectInitializationTest extends TestCase
         $this->assertDatabaseCount('angkatan_pkpa', 3);
         $this->assertDatabaseCount('peserta_pkpa', 250);
         $this->assertDatabaseCount('penilaian_pkpa', 250);
-        $this->assertDatabaseCount('versi_aturan', 6);
-        $this->assertDatabaseCount('aturan_evaluasi', 3 * (6 + 17));
-        $this->assertDatabaseCount('hasil_evaluasi', 0);
+        foreach (['versi_aturan', 'aturan_evaluasi', 'hasil_evaluasi', 'model_klasifikasi', 'hasil_klasifikasi'] as $tabel) {
+            $this->assertDatabaseCount($tabel, 0);
+        }
         $this->assertSame(3, AngkatanPkpa::whereNotNull('kurikulum_id')->count());
         foreach (AngkatanPkpa::with('kurikulum.materi')->get() as $angkatan) {
-            $this->assertSame(75, AcademicReportService::standards($angkatan->kurikulum)['nilai_kode_etik'], 'KKM Kode Etik sama dengan kasus uji Tabel 3.5.');
+            $this->assertSame(75, AcademicReportService::standards($angkatan->kurikulum)['nilai_kode_etik']);
             $this->assertSame(70, AcademicReportService::standards($angkatan->kurikulum)['nilai_hukum_acara']);
         }
-        $this->assertSame(3, VersiAturan::where('status', 'aktif')->where('kode_versi', 'Versi 2')->count());
-        $this->assertSame(3, VersiAturan::where('status', 'arsip')->where('kode_versi', 'Versi 1')->count());
 
         $admin = User::where('email', 'admin@propindo.id')->firstOrFail();
         $manajemen = User::where('email', 'manajemen@propindo.id')->firstOrFail();
@@ -137,19 +139,14 @@ class ProjectInitializationTest extends TestCase
         $this->assertDatabaseCount('peserta_pkpa', 250);
     }
 
-    public function test_evaluation_history_resolves_relationships_snapshot_and_trace(): void
+    public function test_classification_history_resolves_relationships_and_tree_details(): void
     {
-        $this->travelTo(now()->startOfSecond());
+        $hasil = HasilKlasifikasi::factory()->create(['status' => 'Tidak Lulus'])->fresh();
 
-        $hasil = HasilEvaluasi::factory()->withJejak('R2', ['R2', 'R4'])->create(['status' => 'Data Belum Lengkap'])->fresh();
-
-        $this->assertTrue($hasil->peserta->hasilEvaluasi->contains($hasil));
-        $this->assertTrue($hasil->peserta->evaluasiTerbaru->is($hasil));
-        $this->assertTrue($hasil->petugas->hasilEvaluasi->contains($hasil));
-        $this->assertSame(['R2', 'R4'], $hasil->jejak->sole()->aturan_terpenuhi);
-        $this->assertSame(['status' => 'Data Belum Lengkap'], $hasil->jejak->sole()->fakta_baru);
-        $this->assertSame('R2', $hasil->ringkasanJejak());
-        $this->assertSame(['fakta_awal' => []], $hasil->snapshot_fakta);
-        $this->assertTrue($hasil->waktu_evaluasi->equalTo(now()));
+        $this->assertTrue($hasil->peserta->hasilKlasifikasi->contains($hasil));
+        $this->assertTrue($hasil->peserta->klasifikasiTerbaru->is($hasil));
+        $this->assertTrue($hasil->model->hasil->contains($hasil));
+        $this->assertCount(100, $hasil->rincian_pohon);
+        $this->assertSame(['0,00%', '100,00%'], [$hasil->persenLulus(), $hasil->persenTidakLulus()]);
     }
 }

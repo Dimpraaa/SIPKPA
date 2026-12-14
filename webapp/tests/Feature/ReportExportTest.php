@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilEvaluasi;
+use App\Models\HasilKlasifikasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Models\User;
@@ -22,7 +22,7 @@ class ReportExportTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_risk_report_filters_latest_evaluations_and_exports_safe_styled_xlsx_and_real_pdf(): void
+    public function test_risk_report_filters_latest_classifications_and_exports_safe_styled_xlsx_and_real_pdf(): void
     {
         $this->freezeTime();
         $user = User::factory()->create(['role' => 'manajemen']);
@@ -31,22 +31,22 @@ class ReportExportTest extends TestCase
         $risk = $this->participant($angkatan, '=1+1', '00123', [79.99, 69.99, 70, 80, 90, 0]);
         $passed = $this->participant($angkatan, 'Sudah Lulus', '00124');
         $outside = $this->participant($other, 'Angkatan Lain', '00125');
-        $this->evaluation($risk, $user, 'Belum Lulus', '2026-11-07 10:00:00');
-        $this->evaluation($passed, $user, 'Lulus', '2026-11-07 10:00:00');
-        $this->evaluation($passed, $user, 'Belum Lulus', '2026-11-06 10:00:00');
-        $this->evaluation($outside, $user, 'Belum Lulus', '2026-11-07 10:00:00');
-        $filters = ['angkatan_id' => $angkatan->id, 'status' => 'Belum Lulus', 'q' => '00123'];
+        $this->classification($risk, $user, 'Tidak Lulus', '2026-11-07 10:00:00');
+        $this->classification($passed, $user, 'Lulus', '2026-11-07 10:00:00');
+        $this->classification($passed, $user, 'Tidak Lulus', '2026-11-06 10:00:00');
+        $this->classification($outside, $user, 'Tidak Lulus', '2026-11-07 10:00:00');
+        $filters = ['angkatan_id' => $angkatan->id, 'q' => '00123'];
         $this->actingAs($user);
 
         $response = $this->get(route('laporan.berisiko', $filters));
 
         $response->assertOk()->assertSee('=1+1')->assertDontSee('Sudah Lulus')->assertDontSee('Angkatan Lain')
-            ->assertSee('Peringatan Dini')->assertSee('Hasil evaluasi')->assertDontSee('LUA-');
+            ->assertSee('Peringatan Dini')->assertSee('Hasil klasifikasi');
         $this->assertSame(1, $response->viewData('total'));
         $row = $response->viewData('rows')[0];
         $this->assertSame(79.99, $row['persen_kehadiran']);
-        $this->assertSame('Belum Lulus', $row['status_evaluasi']);
-        $this->assertSame('R4', $row['jejak']);
+        $this->assertSame('Tidak Lulus', $row['hasil_klasifikasi']);
+        $this->assertSame(0.0, $row['peluang_lulus']);
         $book = $this->excel(route('laporan.berisiko.export', ['format' => 'excel', ...$filters]));
         try {
             $sheet = $book->getActiveSheet();
@@ -61,10 +61,10 @@ class ReportExportTest extends TestCase
             $this->assertNotSame('B91C1C', $sheet->getStyle('G2')->getFont()->getColor()->getRGB());
             $this->assertSame(Fill::FILL_NONE, $sheet->getStyle('E2')->getFill()->getFillType());
             $this->assertSame(Alignment::HORIZONTAL_RIGHT, $sheet->getStyle('E2')->getAlignment()->getHorizontal());
-            $this->assertSame('Belum Lulus', $sheet->getCell('K2')->getValue());
-            $this->assertSame('R4', $sheet->getCell('L2')->getValue());
-            $this->assertSame('Hasil Evaluasi', $sheet->getCell('K1')->getValue());
-            $this->assertSame('Kehadiran di bawah batas 80%.', $sheet->getCell('O2')->getValue());
+            $this->assertSame('Tidak Lulus', $sheet->getCell('K2')->getValue());
+            $this->assertSame(['Hasil Klasifikasi', 'Peluang Lulus (%)', 'Nilai di Bawah Batas', 'Model', 'Waktu Klasifikasi'], $sheet->rangeToArray('K1:O1')[0]);
+            $this->assertEquals(0, $sheet->getCell('L2')->getValue());
+            $this->assertSame('Kehadiran, Kode Etik, Simulasi UPA', $sheet->getCell('M2')->getValue());
         } finally {
             $book->disconnectWorksheets();
         }
@@ -73,7 +73,7 @@ class ReportExportTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
     }
 
-    public function test_recap_includes_unevaluated_and_unassessed_participants_only_in_selected_cohort(): void
+    public function test_recap_includes_unclassified_and_unassessed_participants_only_in_selected_cohort(): void
     {
         $this->actingAs(User::factory()->create());
         $angkatan = AngkatanPkpa::factory()->create();
@@ -83,12 +83,11 @@ class ReportExportTest extends TestCase
 
         $response = $this->get(route('laporan.rekap', ['angkatan_id' => $angkatan->id]));
 
-        $response->assertOk()->assertSee('Belum Dinilai')->assertSee('Belum dievaluasi')->assertSee('Kesesuaian dgn Status Aktual')->assertDontSee('Di Luar Angkatan');
+        $response->assertOk()->assertSee('Belum Dinilai')->assertSee('Belum diklasifikasi')->assertSee('Kesesuaian dengan Status Resmi')->assertDontSee('Di Luar Angkatan');
         $this->assertSame(2, $response->viewData('total'));
-        $response->assertDontSee('LUA-');
         $rows = collect($response->viewData('rows'))->keyBy('nama_lengkap');
         $this->assertNull($rows['Belum Dinilai']['persen_kehadiran']);
-        $this->assertNull($rows['Ada Nilai']['jejak']);
+        $this->assertNull($rows['Ada Nilai']['peluang_lulus']);
         $this->assertNull($rows['Ada Nilai']['kesesuaian']);
         $book = $this->excel(route('laporan.rekap.export', ['format' => 'excel', 'angkatan_id' => $angkatan->id]));
         $this->assertSame(3, $book->getActiveSheet()->getHighestDataRow());
@@ -140,17 +139,17 @@ class ReportExportTest extends TestCase
         $book->disconnectWorksheets();
     }
 
-    public function test_khs_contains_real_radar_png_and_latest_evaluation_and_detail_has_chart_payload(): void
+    public function test_khs_contains_real_radar_png_and_latest_classification_and_detail_has_chart_payload(): void
     {
         $user = User::factory()->create();
         $peserta = $this->participant(AngkatanPkpa::factory()->create(), 'Peserta KHS', 'KHS1', [0, 70, 80, 90, 100, 50]);
-        $this->evaluation($peserta, $user, 'Belum Lulus', '2026-11-07 10:00:00');
+        $this->classification($peserta, $user, 'Tidak Lulus', '2026-11-07 10:00:00');
         $this->actingAs($user);
 
         $detail = $this->get(route('peserta.show', $peserta));
 
-        $detail->assertOk()->assertSee('Cetak KHS & Evaluasi (PDF)')->assertSee('id="participant-radar"', false)
-            ->assertSee('Kehadiran di bawah batas 80%.');
+        $detail->assertOk()->assertSee('Cetak KHS (PDF)')->assertSee('id="participant-radar"', false)
+            ->assertSee('Hasil klasifikasi terbaru');
         $this->assertSame([0.0, 70.0, 80.0, 90.0, 100.0, 50.0], $detail->viewData('radarData')['values']);
         $this->assertSame([80, 70, 70, 70, 70, 70], $detail->viewData('radarData')['standards']);
         $image = app(RadarChartService::class)->pngDataUri($detail->viewData('radarData')['values'], array_values(AcademicReportService::standards()));
@@ -162,7 +161,7 @@ class ReportExportTest extends TestCase
         $this->assertMatchesRegularExpression('~/Subtype\s*/Image~', $pdf->getContent());
     }
 
-    public function test_recap_compares_evaluation_with_official_staff_decision(): void
+    public function test_recap_compares_classification_with_official_staff_decision(): void
     {
         $user = User::factory()->create();
         $angkatan = AngkatanPkpa::factory()->create();
@@ -170,8 +169,8 @@ class ReportExportTest extends TestCase
         $sesuai->penilaian->update(['status_aktual' => 'Lulus']);
         $berbeda = $this->participant($angkatan, 'B Berbeda', 'S2');
         $berbeda->penilaian->update(['status_aktual' => 'Lulus']);
-        $this->evaluation($sesuai, $user, 'Lulus', '2026-11-07 10:00:00');
-        $this->evaluation($berbeda, $user, 'Belum Lulus', '2026-11-07 10:00:00');
+        $this->classification($sesuai, $user, 'Lulus', '2026-11-07 10:00:00');
+        $this->classification($berbeda, $user, 'Tidak Lulus', '2026-11-07 10:00:00');
         $this->actingAs($user);
 
         $rows = $this->get(route('laporan.rekap', ['angkatan_id' => $angkatan->id]))->assertOk()->viewData('rows');
@@ -179,7 +178,7 @@ class ReportExportTest extends TestCase
         $this->assertSame(['Sesuai', 'Berbeda'], array_column($rows, 'kesesuaian'));
     }
 
-    public function test_empty_reports_render_and_exports_are_valid_without_missing_grades_or_evaluation_errors(): void
+    public function test_empty_reports_render_and_exports_are_valid_without_missing_grades_or_classification_errors(): void
     {
         $this->actingAs(User::factory()->create());
         foreach (['laporan.berisiko', 'laporan.rekap'] as $route) {
@@ -203,7 +202,6 @@ class ReportExportTest extends TestCase
             $this->get(route($route, ['format' => 'excel']))->assertRedirect(route('login'));
         }
         $this->actingAs(User::factory()->create());
-        $this->getJson(route('laporan.berisiko', ['status' => 'Berisiko']))->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->getJson(route('laporan.rekap.export', ['format' => 'pdf', 'angkatan_id' => '1 OR 1=1']))->assertUnprocessable()->assertJsonValidationErrors('angkatan_id');
         $this->get(route('laporan.berisiko.export', ['format' => 'html']))->assertNotFound();
     }
@@ -217,12 +215,9 @@ class ReportExportTest extends TestCase
         return $peserta;
     }
 
-    private function evaluation(PesertaPkpa $peserta, User $user, string $status, string $date): void
+    private function classification(PesertaPkpa $peserta, User $user, string $status, string $date): void
     {
-        HasilEvaluasi::factory()->withJejak($status === 'Lulus' ? 'R6' : 'R4')->create([
-            'peserta_id' => $peserta->id, 'petugas_id' => $user->id, 'status' => $status, 'waktu_evaluasi' => $date,
-            'keterangan' => $status === 'Lulus' ? 'Kehadiran dan nilai kode etik mencapai batas.' : 'Kehadiran di bawah batas 80%.',
-        ]);
+        HasilKlasifikasi::factory()->create(['peserta_id' => $peserta->id, 'petugas_id' => $user->id, 'status' => $status, 'waktu_klasifikasi' => $date]);
     }
 
     private function excel(string $url): Spreadsheet

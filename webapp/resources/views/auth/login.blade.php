@@ -11,7 +11,7 @@
         <section class="login-identity" aria-labelledby="login-product-title">
             <div class="login-identity-body">
                 <h1 id="login-product-title">SIPKPA</h1>
-                <p class="login-identity-description">Sistem Evaluasi Kelulusan Peserta PKPA Berbasis Aturan</p>
+                <p class="login-identity-description">Sistem Klasifikasi Status Kelulusan Peserta PKPA</p>
                 <p class="login-organization">Advokat Propindo</p>
             </div>
         </section>

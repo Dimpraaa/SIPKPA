@@ -43,7 +43,7 @@ test('pagination announces a context-specific failure message when supplied by t
     const h = harness(async () => { throw new Error('Offline'); });
     const error = {
         hidden: true,
-        dataset: { paginationErrorMessage: 'Riwayat evaluasi belum dapat dimuat. Silakan coba lagi.' },
+        dataset: { paginationErrorMessage: 'Riwayat hasil belum dapat dimuat. Silakan coba lagi.' },
         querySelector: () => ({ href: '' }),
     };
     const querySelector = h.root.region.querySelector;
@@ -53,7 +53,7 @@ test('pagination announces a context-specific failure message when supplied by t
         await h.click(secondUrl).result;
 
         assert.equal(error.hidden, false);
-        assert.equal(h.status.textContent, 'Riwayat evaluasi belum dapat dimuat. Silakan coba lagi.');
+        assert.equal(h.status.textContent, 'Riwayat hasil belum dapat dimuat. Silakan coba lagi.');
         assert.deepEqual(h.navigations, []);
     } finally {
         h.stop();

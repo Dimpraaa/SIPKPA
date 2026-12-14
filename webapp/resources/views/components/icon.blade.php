@@ -23,10 +23,10 @@
         @case('users')
             <path d="M15 19.5a6 6 0 0 0-12 0v.75h12zm6-1.5a4.5 4.5 0 0 0-5.25-4.44M12 7.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm7.5 1.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
             @break
-        @case('aturan')
+        @case('model')
             <path d="M9 3h6M10 3v6l-6 9a2 2 0 0 0 1.66 3h12.68A2 2 0 0 0 20 18l-6-9V3M7.5 14h9" />
             @break
-        @case('evaluasi')
+        @case('klasifikasi')
             <path d="M3.75 3v17.25H21M7.5 15l4.5-4.5 3 3 5.25-6M16.5 7.5h3.75v3.75" />
             @break
         @case('warning')

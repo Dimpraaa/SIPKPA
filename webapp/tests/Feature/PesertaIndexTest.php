@@ -71,7 +71,7 @@ class PesertaIndexTest extends TestCase
 
         $response = $this->get(route('peserta.index', ['status_aktual' => $status]));
 
-        $response->assertOk()->assertSee('Status aktual adalah keputusan resmi staf, terpisah dari hasil evaluasi Forward Chaining.');
+        $response->assertOk()->assertSee('Status resmi adalah keputusan kelulusan yang dicatat staf, terpisah dari hasil klasifikasi.');
         $this->assertSame([$participants[$status]->id], $response->viewData('peserta')->getCollection()->modelKeys());
     }
 
@@ -140,6 +140,6 @@ class PesertaIndexTest extends TestCase
 
         $response = $this->getJson(route('peserta.index', ['status_aktual' => 'Berisiko Tidak Lulus']));
 
-        $response->assertUnprocessable()->assertJsonValidationErrors(['status_aktual' => 'Pilihan Status aktual tidak valid.']);
+        $response->assertUnprocessable()->assertJsonValidationErrors(['status_aktual' => 'Pilihan Status resmi tidak valid.']);
     }
 }

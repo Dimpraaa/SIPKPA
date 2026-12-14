@@ -27,9 +27,9 @@
                 <noscript><p class="chart-note mt-3">JavaScript diperlukan untuk grafik. Buka rincian perbandingan untuk melihat angka lengkap.</p></noscript>
             </div>
             <details data-comparison-fallback class="comparison-details">
-                <summary>Rincian nilai dan kelulusan aktual antarangkatan</summary>
+                <summary>Rincian nilai dan kelulusan resmi antarangkatan</summary>
                 <div class="overflow-x-auto" role="region" aria-label="Rincian perbandingan angkatan" tabindex="0">
-                    <table class="w-full"><thead class="bg-slate-50"><tr><th scope="col">Angkatan</th><th scope="col" class="text-right">Dinilai / Peserta</th><th scope="col" class="text-right">Nilai akhir / 100</th><th scope="col" class="text-right">Lulus / Status ditentukan</th><th scope="col" class="text-right">Kelulusan aktual (%)</th></tr></thead><tbody>
+                    <table class="w-full"><thead class="bg-slate-50"><tr><th scope="col">Angkatan</th><th scope="col" class="text-right">Dinilai / Peserta</th><th scope="col" class="text-right">Nilai akhir / 100</th><th scope="col" class="text-right">Lulus / Status ditentukan</th><th scope="col" class="text-right">Kelulusan resmi (%)</th></tr></thead><tbody>
                         @forelse ($comparison as $item)
                             <tr @class(['model-comparison-active' => $selected?->id === $item['id']])><td><a class="link" href="{{ route('laporan.rekap', ['angkatan_id' => $item['id']]) }}">{{ $item['nama'] }}</a>@if ($selected?->id === $item['id'])<span class="mt-1 block text-[10px] text-slate-500">Angkatan pilihan tabel</span>@endif</td><td class="whitespace-nowrap text-right tabular-nums">{{ $item['dinilai'] }} / {{ $item['peserta'] }}</td><td class="text-right font-semibold tabular-nums"><x-score :value="$item['rata_rata']" /></td><td class="text-right tabular-nums">{{ $item['lulus'] }} / {{ $item['ditentukan'] }}</td><td class="text-right tabular-nums"><x-score :value="$item['ditentukan'] > 0 ? $item['lulus'] / $item['ditentukan'] * 100 : null" :percentage="true" /></td></tr>
                         @empty
@@ -37,7 +37,7 @@
                         @endforelse
                     </tbody></table>
                 </div>
-                <p class="chart-note px-5 py-4">Persentase kelulusan aktual = peserta berstatus Lulus dibagi peserta dengan status Lulus atau Tidak Lulus. Belum Ditentukan dan belum dinilai tidak menjadi penyebut.</p>
+                <p class="chart-note px-5 py-4">Persentase kelulusan resmi = peserta berstatus Lulus dibagi peserta dengan status Lulus atau Tidak Lulus. Belum Ditentukan dan belum dinilai tidak menjadi penyebut.</p>
             </details>
             <script id="cohort-comparison-data" type="application/json">{!! \Illuminate\Support\Js::encode($comparisonChart) !!}</script>
         </section>
@@ -75,19 +75,17 @@
                 'no' => 64,
                 'nomor_peserta' => 208,
                 'nama_lengkap' => 280,
-                'angkatan', 'status_aktual', 'versi_aturan' => 184,
-                'status_evaluasi' => 220,
-                'jejak' => 140,
+                'angkatan', 'status_aktual', 'model' => 184,
+                'hasil_klasifikasi' => 200,
                 'kesesuaian' => 200,
-                'waktu_evaluasi' => 184,
-                'alasan' => 384,
+                'waktu_klasifikasi' => 184,
                 default => 176,
             }, array_keys($columns));
         @endphp
     @endif
 
     <div data-pagination-region="laporan-peserta" class="panel overflow-hidden">
-        <div class="table-heading"><div><p class="eyebrow">Rekap peserta</p><h2 class="section-title mt-1">{{ $selected?->nama_angkatan ?? 'Belum ada angkatan' }}</h2><p>Nilai terkini, status aktual (keputusan staf), dan hasil evaluasi Forward Chaining terbaru ditampilkan terpisah.</p></div><span class="text-xs text-slate-600">{{ $total }} peserta sesuai filter</span></div>
+        <div class="table-heading"><div><p class="eyebrow">Rekap peserta</p><h2 class="section-title mt-1">{{ $selected?->nama_angkatan ?? 'Belum ada angkatan' }}</h2><p>Nilai terkini, status resmi dari staf, dan hasil klasifikasi terbaru ditampilkan terpisah.</p></div><span class="text-xs text-slate-600">{{ $total }} peserta sesuai filter</span></div>
         <div @class(['overflow-x-auto' => $risiko, 'recap-table-scroll' => ! $risiko]) role="region" aria-label="Tabel laporan peserta" tabindex="0">
             <table @class(['w-full' => $risiko, 'table-fixed' => ! $risiko]) @if (! $risiko) style="width: {{ array_sum($columnWidths) }}px" @endif>
                 @if (! $risiko)
@@ -98,7 +96,7 @@
                 <thead class="bg-slate-50">
                     <tr>
                         @foreach ($columns as $key => $label)
-                            <th scope="col" @class(['text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata'])])>{{ $label }}</th>
+                            <th scope="col" @class(['text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata', 'peluang_lulus'])])>{{ $label }}</th>
                         @endforeach
                     </tr>
                 </thead>
@@ -108,23 +106,21 @@
                             @foreach ($columns as $key => $label)
                                 <td @class([
                                     'text-sm',
-                                    'w-80 min-w-80 whitespace-normal leading-relaxed' => $key === 'alasan',
-                                    'whitespace-nowrap' => $key !== 'alasan',
-                                    'font-semibold' => $key === 'jejak',
-                                    'overflow-hidden text-ellipsis' => ! $risiko && in_array($key, ['nomor_peserta', 'nama_lengkap', 'angkatan', 'versi_aturan']),
-                                    'text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata']),
+                                    'whitespace-nowrap',
+                                    'overflow-hidden text-ellipsis' => ! $risiko && in_array($key, ['nomor_peserta', 'nama_lengkap', 'angkatan', 'model']),
+                                    'text-right tabular-nums' => isset($standards[$key]) || in_array($key, ['no', 'nilai_akhir_rata', 'peluang_lulus']),
                                 ])>
                                     @if ($key === 'nama_lengkap')
                                         <a class="link" href="{{ route('peserta.show', $row['id']) }}">{{ $row[$key] }}</a>
-                                    @elseif (in_array($key, ['status_aktual', 'status_evaluasi']))
+                                    @elseif (in_array($key, ['status_aktual', 'hasil_klasifikasi']))
                                         <x-status :value="$row[$key]" />
-                                    @elseif (isset($standards[$key]) || $key === 'nilai_akhir_rata')
-                                        <x-score :value="$row[$key]" :minimum="$row['standards'][$key] ?? null" :percentage="$key === 'persen_kehadiran'" />
+                                    @elseif (isset($standards[$key]) || in_array($key, ['nilai_akhir_rata', 'peluang_lulus']))
+                                        <x-score :value="$row[$key]" :minimum="$row['standards'][$key] ?? null" :percentage="in_array($key, ['persen_kehadiran', 'peluang_lulus'])" />
                                     @else
                                         {{ $row[$key] ?? '—' }}
                                     @endif
-                                    @if ($key === 'alasan' && $row['nilai_diperbarui'])
-                                        <p class="mt-2 text-xs font-medium text-amber-700">Nilai telah diperbarui setelah evaluasi. Jalankan evaluasi ulang.</p>
+                                    @if ($key === 'hasil_klasifikasi' && $row['nilai_diperbarui'])
+                                        <p class="mt-2 text-xs font-medium text-amber-700">Nilai sudah berubah</p>
                                     @endif
                                 </td>
                             @endforeach
@@ -137,6 +133,6 @@
         </div>
         <div class="table-footer">{{ $pagination->onEachSide(1)->links() }}</div>
     </div>
-    <p class="mt-5 text-xs leading-relaxed text-slate-500">Unduhan mencakup seluruh peserta sesuai filter. Laporan menggunakan nilai terkini dan evaluasi terakhir setiap peserta. Kesesuaian membandingkan hasil evaluasi (Lulus/Belum Lulus) dengan status aktual yang ditetapkan staf.</p>
+    <p class="mt-5 text-xs leading-relaxed text-slate-500">Unduhan mencakup seluruh peserta sesuai filter. Laporan memakai nilai terkini dan hasil klasifikasi terakhir setiap peserta. Kolom kesesuaian membandingkan hasil itu dengan status resmi.</p>
     <p class="chart-note mt-2">KKM komponen akademik mengikuti kurikulum angkatan (default 70 bila materi belum dipetakan). Batas minimal kehadiran {{ $standards['persen_kehadiran'] }}%.</p>
 </x-layout>

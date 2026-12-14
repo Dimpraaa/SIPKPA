@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AngkatanPkpa;
-use App\Models\HasilEvaluasi;
-use App\Models\JejakAturan;
+use App\Models\HasilKlasifikasi;
+use App\Models\ModelKlasifikasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
-use App\Services\AcademicReportService;
-use App\Services\ForwardChainingEngine;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -23,21 +21,18 @@ class DashboardController extends Controller
         $angkatan = AngkatanPkpa::withCount('peserta')->orderBy('tanggal_mulai')->orderBy('id')->get();
         $angkatanTerpilih = $angkatanId !== null ? $angkatan->firstWhere('id', $angkatanId) : null;
 
-        $evaluasiTerbaru = $this->latestEvaluations($angkatanId);
-        $proporsi = (clone $evaluasiTerbaru)->selectRaw('status, COUNT(*) as jumlah')
+        $klasifikasiTerbaru = $this->klasifikasiTerbaru($angkatanId);
+        $proporsi = (clone $klasifikasiTerbaru)->selectRaw('status, COUNT(*) as jumlah')
             ->groupBy('status')->pluck('jumlah', 'status');
         $jumlahPeserta = PesertaPkpa::when($angkatanId !== null, fn (Builder $query): Builder => $query->where('angkatan_id', $angkatanId))->count();
-        $statusEvaluasi = [];
-        foreach (ForwardChainingEngine::STATUS as $status) {
-            $statusEvaluasi[$status] = (int) ($proporsi[$status] ?? 0);
-        }
-        $dievaluasi = array_sum($statusEvaluasi);
+        $statusKlasifikasi = ['Lulus' => (int) ($proporsi['Lulus'] ?? 0), 'Tidak Lulus' => (int) ($proporsi['Tidak Lulus'] ?? 0)];
+        $diklasifikasi = array_sum($statusKlasifikasi);
         $ringkasan = [
             'peserta' => $jumlahPeserta,
-            'lulus' => $statusEvaluasi[ForwardChainingEngine::STATUS_LULUS],
-            'perhatian' => $dievaluasi - $statusEvaluasi[ForwardChainingEngine::STATUS_LULUS],
-            'dievaluasi' => $dievaluasi,
-            'belum_evaluasi' => $jumlahPeserta - $dievaluasi,
+            'lulus' => $statusKlasifikasi['Lulus'],
+            'tidak_lulus' => $statusKlasifikasi['Tidak Lulus'],
+            'diklasifikasi' => $diklasifikasi,
+            'belum_diklasifikasi' => $jumlahPeserta - $diklasifikasi,
         ];
 
         $agregatNilai = PenilaianPkpa::join('peserta_pkpa', 'peserta_pkpa.id', '=', 'penilaian_pkpa.peserta_id')
@@ -57,7 +52,7 @@ class DashboardController extends Controller
             $agregat = $agregatNilai->get($item->id);
             $rataRata = [];
             foreach (array_keys(PenilaianPkpa::FEATURE_LABELS) as $feature) {
-                $rataRata[$feature] = $agregat !== null ? round((float) $agregat->{$feature}, 2) : null;
+                $rataRata[$feature] = $agregat?->{$feature} !== null ? round((float) $agregat->{$feature}, 2) : null;
             }
             $ditentukan = (int) ($agregat?->jumlah_ditentukan ?? 0);
             $lulus = (int) ($agregat?->jumlah_lulus ?? 0);
@@ -67,7 +62,7 @@ class DashboardController extends Controller
                 'peserta' => $item->peserta_count,
                 'jumlah_penilaian' => (int) ($agregat?->jumlah_penilaian ?? 0),
                 'rata_rata' => $rataRata,
-                'nilai_akhir_rata' => $agregat !== null ? round((float) $agregat->nilai_akhir_rata, 2) : null,
+                'nilai_akhir_rata' => $agregat?->nilai_akhir_rata !== null ? round((float) $agregat->nilai_akhir_rata, 2) : null,
                 'lulus_aktual' => $lulus,
                 'status_ditentukan' => $ditentukan,
                 'persentase_kelulusan' => $ditentukan > 0 ? round($lulus / $ditentukan * 100, 2) : null,
@@ -86,7 +81,6 @@ class DashboardController extends Controller
             'belum_ditentukan' => $jumlahPenilaian - $jumlahStatusDitentukan,
         ];
 
-        $pengujian = $this->rulesTesting($angkatanId, $angkatanTerpilih);
         $chartData = [
             'akademik' => [
                 'labels' => array_column($tren, 'angkatan'),
@@ -97,53 +91,28 @@ class DashboardController extends Controller
                 'labels' => ['Lulus', 'Tidak Lulus', 'Belum Ditentukan', 'Belum dinilai'],
                 'values' => [$akademik['lulus'], $akademik['tidak_lulus'], $akademik['belum_ditentukan'], $akademik['belum_dinilai']],
             ],
-            'evaluasi' => [
-                'labels' => array_keys($statusEvaluasi),
-                'values' => array_values($statusEvaluasi),
+            'klasifikasi' => [
+                'labels' => array_keys($statusKlasifikasi),
+                'values' => array_values($statusKlasifikasi),
             ],
         ];
 
         return view('dashboard', [
             'angkatan' => $angkatan, 'angkatanTerpilih' => $angkatanTerpilih, 'ringkasan' => $ringkasan, 'akademik' => $akademik,
             'tren' => $tren, 'features' => PenilaianPkpa::FEATURE_LABELS,
-            'statusEvaluasi' => $statusEvaluasi, 'pengujian' => $pengujian, 'chartData' => $chartData,
-            'riwayat' => (clone $evaluasiTerbaru)->with(['peserta.angkatan', 'versi', 'jejak'])
-                ->orderByDesc('waktu_evaluasi')->orderByDesc('id')->limit(5)->get(),
+            'statusKlasifikasi' => $statusKlasifikasi, 'modelAktif' => ModelKlasifikasi::yangAktif(), 'chartData' => $chartData,
+            'riwayat' => (clone $klasifikasiTerbaru)->select(HasilKlasifikasi::KOLOM_RINGKAS)->with(['peserta.angkatan', 'model:id,nama_model'])
+                ->orderByDesc('waktu_klasifikasi')->orderByDesc('id')->limit(5)->get(),
         ]);
     }
 
-    /** @return Builder<HasilEvaluasi> */
-    private function latestEvaluations(?int $angkatanId): Builder
+    /** @return Builder<HasilKlasifikasi> */
+    private function klasifikasiTerbaru(?int $angkatanId): Builder
     {
-        return HasilEvaluasi::where('id', function (QueryBuilder $query): void {
-            $query->select('terbaru.id')->from('hasil_evaluasi as terbaru')
-                ->whereColumn('terbaru.peserta_id', 'hasil_evaluasi.peserta_id')
-                ->orderByDesc('terbaru.waktu_evaluasi')->orderByDesc('terbaru.id')->limit(1);
-        })->when($angkatanId !== null, fn (Builder $query): Builder => $query->whereHas('peserta', fn (Builder $query): Builder => $query->where('angkatan_id', $angkatanId)));
-    }
-
-    /**
-     * Ukuran pengujian pada 3.7: kesesuaian = kasus sesuai / kasus dibandingkan dengan keputusan staf;
-     * cakupan aturan = aturan unik yang dijalankan / seluruh aturan aktif versi aktif angkatan.
-     *
-     * @return array{dibandingkan: int, sesuai: int, kesesuaian: ?float, versi: ?string, aturan_aktif: int, aturan_dijalankan: list<string>, cakupan: ?float}
-     */
-    private function rulesTesting(?int $angkatanId, ?AngkatanPkpa $angkatan): array
-    {
-        $pasangan = $this->latestEvaluations($angkatanId)->with('peserta.penilaian')->get(['id', 'peserta_id', 'status', 'versi_id'])
-            ->map(fn (HasilEvaluasi $hasil): ?string => AcademicReportService::kesesuaian($hasil->status, $hasil->peserta->penilaian?->status_aktual))
-            ->filter();
-        $sesuai = $pasangan->filter(fn (string $hasil): bool => $hasil === 'Sesuai')->count();
-        $versi = $angkatan?->versiAturan()->where('status', 'aktif')->with('aturan')->first();
-        $aktif = $versi?->aturan->where('aktif', true)->pluck('kode')->all() ?? [];
-        $dijalankan = $versi ? JejakAturan::whereHas('hasil', fn (Builder $query): Builder => $query->where('versi_id', $versi->id))
-            ->distinct()->orderBy('kode_aturan')->pluck('kode_aturan')->intersect($aktif)->values()->all() : [];
-
-        return [
-            'dibandingkan' => $pasangan->count(), 'sesuai' => $sesuai,
-            'kesesuaian' => $pasangan->count() > 0 ? round($sesuai / $pasangan->count() * 100, 2) : null,
-            'versi' => $versi?->kode_versi, 'aturan_aktif' => count($aktif), 'aturan_dijalankan' => $dijalankan,
-            'cakupan' => count($aktif) > 0 ? round(count($dijalankan) / count($aktif) * 100, 2) : null,
-        ];
+        return HasilKlasifikasi::where('hasil_klasifikasi.id', function (QueryBuilder $query): void {
+            $query->select('terbaru.id')->from('hasil_klasifikasi as terbaru')
+                ->whereColumn('terbaru.peserta_id', 'hasil_klasifikasi.peserta_id')
+                ->orderByDesc('terbaru.waktu_klasifikasi')->orderByDesc('terbaru.id')->limit(1);
+        })->when($angkatanId !== null, fn (Builder $query): Builder => $query->whereRelation('peserta', 'angkatan_id', $angkatanId));
     }
 }

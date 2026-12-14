@@ -1,7 +1,7 @@
 @extends('laporan.pdf.layout')
 
 @section('content')
-    <p class="meta" style="text-align:center">Ringkasan penilaian akademik dan evaluasi kelulusan peserta PKPA</p>
+    <p class="meta" style="text-align:center">Ringkasan penilaian dan hasil klasifikasi kelulusan peserta PKPA</p>
     <table class="no-border">
         <tr>
             <td style="width:18%">Nomor peserta</td><td class="identifier" style="width:32%">: {{ $peserta->nomor_peserta }}</td>
@@ -40,28 +40,28 @@
         </tr>
     </table>
     <p><span class="dot"></span>Nilai berwarna merah berada di bawah KKM kurikulum angkatan (kehadiran: minimum {{ $standards['persen_kehadiran'] }}%).</p>
-    <p><strong>Status aktual: {{ $peserta->penilaian->status_aktual }}</strong></p>
+    <p><strong>Status resmi: {{ $peserta->penilaian->status_aktual }}</strong></p>
 
-    <h3>Evaluasi kelulusan (Forward Chaining)</h3>
-    @if ($peserta->evaluasiTerbaru)
+    <h3>Hasil klasifikasi kelulusan</h3>
+    @if ($peserta->klasifikasiTerbaru)
         <table>
-            <thead><tr><th>Kesimpulan</th><th>Jejak aturan</th><th>Versi aturan</th><th>Waktu evaluasi</th></tr></thead>
+            <thead><tr><th>Hasil</th><th>Peluang Lulus</th><th>Peluang Tidak Lulus</th><th>Model</th><th>Waktu</th></tr></thead>
             <tbody>
                 <tr>
-                    <td>{{ $row['status_evaluasi'] }}</td>
-                    <td>{{ $row['jejak'] }}</td>
-                    <td>{{ $row['versi_aturan'] ?? '—' }}</td>
-                    <td>{{ $row['waktu_evaluasi'] }}</td>
+                    <td>{{ $row['hasil_klasifikasi'] }}</td>
+                    <td>{{ $peserta->klasifikasiTerbaru->persenLulus() }}</td>
+                    <td>{{ $peserta->klasifikasiTerbaru->persenTidakLulus() }}</td>
+                    <td>{{ $row['model'] }}</td>
+                    <td>{{ $row['waktu_klasifikasi'] }}</td>
                 </tr>
             </tbody>
         </table>
-        <p><strong>Alasan:</strong><br>{{ $row['alasan'] }}</p>
         @if ($row['nilai_diperbarui'])
-            <p class="low">Nilai telah diperbarui setelah evaluasi. Jalankan evaluasi ulang.</p>
+            <p class="low">Nilai sudah berubah setelah hasil ini dibuat. Jalankan klasifikasi lagi.</p>
         @endif
     @else
-        <p>Belum ada evaluasi kelulusan. Jalankan evaluasi peserta untuk memperoleh kesimpulan dan jejak aturan.</p>
+        <p>Belum ada hasil klasifikasi.</p>
     @endif
-    <p class="meta">Kartu ini menggunakan penilaian yang tercatat saat dicetak. Hasil evaluasi dan penetapan kelulusan aktual dicatat secara terpisah.</p>
+    <p class="meta">Kartu ini menggunakan penilaian yang tercatat saat dicetak. Hasil klasifikasi adalah bahan peninjauan dan tidak mengubah status resmi.</p>
     <div class="signature keep">Bagian Akademik Advokat Propindo<br>Dicetak {{ $printedAt->translatedFormat('d F Y') }}<br><br><br>{{ $printedBy }}</div>
 @endsection

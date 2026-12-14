@@ -38,7 +38,7 @@
                 </select>
             </div>
             <div>
-                <label class="label" for="status_aktual">Status aktual</label>
+                <label class="label" for="status_aktual">Status resmi</label>
                 <select class="input" name="status_aktual" id="status_aktual">
                     <option value="">Semua status</option>
                     @foreach (['Lulus' => 'Lulus', 'Tidak Lulus' => 'Tidak Lulus', 'Belum Ditentukan' => 'Belum Ditentukan', 'belum_dinilai' => 'Belum dinilai'] as $value => $label)
@@ -61,15 +61,15 @@
                 <span data-pagination-controls><a data-pagination-retry class="peserta-reset" href="{{ request()->fullUrl() }}">Coba lagi</a></span>
             </div>
             <div class="peserta-table-context">
-                <p id="peserta-status-help">Status aktual adalah keputusan resmi staf, terpisah dari hasil evaluasi Forward Chaining.</p>
+                <p id="peserta-status-help">Status resmi adalah keputusan kelulusan yang dicatat staf, terpisah dari hasil klasifikasi.</p>
                 <p>Nama A–Z <span aria-hidden="true">·</span> 20 per halaman</p>
             </div>
             <p id="peserta-scroll-help" @class(['peserta-scroll-help', 'sr-only' => $peserta->isEmpty()])>Geser tabel ke samping untuk melihat seluruh kolom dan tindakan.</p>
             <div class="peserta-table-scroll" role="region" aria-label="Tabel peserta PKPA" aria-describedby="peserta-status-help peserta-scroll-help" tabindex="0">
                 <table @class(['peserta-table', 'peserta-table-is-empty' => $peserta->isEmpty()])>
-                    <caption class="sr-only">Daftar peserta PKPA beserta angkatan, kehadiran, nilai rata-rata, dan status kelulusan aktual.</caption>
+                    <caption class="sr-only">Daftar peserta PKPA beserta angkatan, kehadiran, nilai rata-rata, dan status resmi.</caption>
                     <thead @class(['sr-only' => $peserta->isEmpty()])>
-                        <tr><th scope="col">Peserta</th><th scope="col">Angkatan</th><th scope="col" class="text-right">Kehadiran</th><th scope="col" class="text-right">Rata-rata</th><th scope="col">Status aktual</th><th scope="col" class="text-right">Tindakan</th></tr>
+                        <tr><th scope="col">Peserta</th><th scope="col">Angkatan</th><th scope="col" class="text-right">Kehadiran</th><th scope="col" class="text-right">Rata-rata</th><th scope="col">Status resmi</th><th scope="col" class="text-right">Tindakan</th></tr>
                     </thead>
                     <tbody>
                         @forelse ($peserta as $item)
@@ -80,10 +80,9 @@
                                 </th>
                                 <td class="peserta-cohort">{{ $item->angkatan->nama_angkatan }}</td>
                                 <td class="text-right tabular-nums">
-                                    @php($minimumKehadiran = $batasKehadiran[$item->angkatan_id] ?? $standards['persen_kehadiran'])
-                                    <x-score :value="$item->penilaian?->persen_kehadiran" :minimum="$minimumKehadiran" :percentage="true" />
-                                    @if ($item->penilaian && $item->penilaian->persen_kehadiran !== null && $item->penilaian->persen_kehadiran < $minimumKehadiran)
-                                        <span class="peserta-below-standard">Di bawah {{ $minimumKehadiran }}%</span>
+                                    <x-score :value="$item->penilaian?->persen_kehadiran" :minimum="$standards['persen_kehadiran']" :percentage="true" />
+                                    @if ($item->penilaian && $item->penilaian->persen_kehadiran !== null && $item->penilaian->persen_kehadiran < $standards['persen_kehadiran'])
+                                        <span class="peserta-below-standard">Di bawah {{ $standards['persen_kehadiran'] }}%</span>
                                     @endif
                                 </td>
                                 <td class="text-right font-semibold tabular-nums"><x-score :value="$item->penilaian?->nilai_akhir_rata" /></td>

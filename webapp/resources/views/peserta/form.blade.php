@@ -34,7 +34,7 @@
 
         <section class="panel p-6 sm:p-8">
             <div class="form-section-heading">
-                <div><p class="eyebrow">02 / Catatan akademik</p><h2 class="mt-1">Penilaian PKPA</h2><p>Kehadiran dalam persen, lima nilai akademik pada skala 0–100. Biarkan kosong bila nilai belum tersedia (berbeda dari nilai 0); evaluasi akan menyimpulkan Data Belum Lengkap. Status aktual adalah keputusan resmi staf, terpisah dari hasil evaluasi.</p></div>
+                <div><p class="eyebrow">02 / Catatan akademik</p><h2 class="mt-1">Penilaian PKPA</h2><p>Kehadiran dalam persen, lima nilai akademik pada skala 0–100. Biarkan kosong bila nilai belum tersedia (berbeda dari nilai 0). Klasifikasi baru dapat dijalankan setelah keenam nilai terisi. Status resmi adalah keputusan staf, terpisah dari hasil klasifikasi.</p></div>
                 <p class="average-preview">Pratinjau rata-rata <strong class="tabular-nums" data-average>0,00</strong><span>/ 100 · tanpa kehadiran</span></p>
             </div>
             <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -42,7 +42,7 @@
                     <x-field :name="$name" :label="$label" type="number" :value="$peserta->penilaian?->{$name}" :required="false" step="0.01" min="0" max="100" :data-grade="$name === 'persen_kehadiran' ? null : 'true'" />
                 @endforeach
                 <div>
-                    <label class="label" for="status_aktual">Status aktual <span class="text-rose-600" aria-hidden="true">*</span></label>
+                    <label class="label" for="status_aktual">Status resmi <span class="text-rose-600" aria-hidden="true">*</span></label>
                     <select name="status_aktual" id="status_aktual" class="input" required>
                         @foreach (['Belum Ditentukan', 'Lulus', 'Tidak Lulus'] as $status)
                             <option @selected(old('status_aktual', $peserta->penilaian?->status_aktual) === $status)>{{ $status }}</option>

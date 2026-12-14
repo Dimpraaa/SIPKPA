@@ -5,9 +5,9 @@
             <p class="eyebrow">Persiapan data</p>
             <h2 class="section-title mt-2">Petunjuk pengisian berkas</h2>
             <ol class="mt-6 list-decimal space-y-4 pl-5 text-sm leading-relaxed text-slate-600">
-                <li>Unduh templat CSV, lalu isi nomor peserta, enam komponen penilaian, dan status aktual.</li>
+                <li>Unduh templat CSV, lalu isi nomor peserta, enam komponen penilaian, dan status resmi (kolom <code>status_aktual</code>).</li>
                 <li>Gunakan nomor peserta yang terdaftar pada angkatan pilihan. Nilai harus 0–100, dengan titik sebagai pemisah desimal.</li>
-                <li>Isi status aktual dengan Lulus, Tidak Lulus, atau Belum Ditentukan. Rata-rata dihitung otomatis.</li>
+                <li>Isi status resmi dengan Lulus, Tidak Lulus, atau Belum Ditentukan. Rata-rata dihitung otomatis.</li>
                 <li>Berkas dapat berupa CSV, XLSX, atau XLS, maksimal 5 MB dan 5.000 baris. Seluruh data diperiksa sebelum disimpan.</li>
             </ol>
             <a class="btn-secondary mt-6" href="{{ route('penilaian.template') }}"><x-icon name="download" /> Unduh templat CSV</a>

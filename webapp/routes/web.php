@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\AngkatanController;
-use App\Http\Controllers\AturanEvaluasiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\EvaluasiController;
 use App\Http\Controllers\KhsController;
+use App\Http\Controllers\KlasifikasiController;
 use App\Http\Controllers\KurikulumController;
 use App\Http\Controllers\LaporanPesertaController;
+use App\Http\Controllers\ModelKlasifikasiController;
 use App\Http\Controllers\PenilaianImportController;
 use App\Http\Controllers\PesertaController;
 use Illuminate\Support\Facades\Route;
@@ -24,8 +24,10 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
     Route::get('/angkatan', [AngkatanController::class, 'index'])->name('angkatan.index');
     Route::get('/kurikulum', [KurikulumController::class, 'index'])->name('kurikulum.index');
     Route::get('/peserta', [PesertaController::class, 'index'])->name('peserta.index');
-    Route::get('/aturan', [AturanEvaluasiController::class, 'index'])->name('aturan.index');
-    Route::get('/evaluasi', [EvaluasiController::class, 'index'])->name('evaluasi.index');
+    Route::get('/model', [ModelKlasifikasiController::class, 'index'])->name('model.index');
+    Route::get('/model/{model}', [ModelKlasifikasiController::class, 'show'])->name('model.show');
+    Route::get('/klasifikasi', [KlasifikasiController::class, 'index'])->name('klasifikasi.index');
+    Route::get('/klasifikasi/{hasil}', [KlasifikasiController::class, 'show'])->name('klasifikasi.show');
     Route::get('/laporan/berisiko', [LaporanPesertaController::class, 'berisiko'])->name('laporan.berisiko');
     Route::get('/laporan/berisiko/{format}', [LaporanPesertaController::class, 'exportBerisiko'])->whereIn('format', ['pdf', 'excel'])->name('laporan.berisiko.export');
     Route::get('/laporan/rekap', [LaporanPesertaController::class, 'rekap'])->name('laporan.rekap');
@@ -39,15 +41,10 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
         Route::post('/penilaian/import', [PenilaianImportController::class, 'store'])->name('penilaian.import.store');
         Route::get('/penilaian/template', [PenilaianImportController::class, 'template'])->name('penilaian.template');
         Route::resource('peserta', PesertaController::class)->except(['index', 'show'])->parameters(['peserta' => 'peserta']);
-        Route::post('/peserta/{peserta}/evaluasi', [EvaluasiController::class, 'peserta'])->name('evaluasi.peserta');
-        Route::post('/angkatan/{angkatan}/evaluasi', [EvaluasiController::class, 'angkatan'])->name('evaluasi.angkatan');
-        Route::post('/angkatan/{angkatan}/versi-aturan', [AturanEvaluasiController::class, 'storeVersi'])->name('versi-aturan.store');
-        Route::patch('/versi-aturan/{versi}/aktifkan', [AturanEvaluasiController::class, 'activateVersi'])->name('versi-aturan.activate');
-        Route::get('/versi-aturan/{versi}/aturan/create', [AturanEvaluasiController::class, 'create'])->name('aturan.create');
-        Route::post('/versi-aturan/{versi}/aturan', [AturanEvaluasiController::class, 'store'])->name('aturan.store');
-        Route::get('/aturan/{aturan}/edit', [AturanEvaluasiController::class, 'edit'])->name('aturan.edit');
-        Route::put('/aturan/{aturan}', [AturanEvaluasiController::class, 'update'])->name('aturan.update');
-        Route::patch('/aturan/{aturan}/status', [AturanEvaluasiController::class, 'toggle'])->name('aturan.toggle');
+        Route::post('/model', [ModelKlasifikasiController::class, 'store'])->name('model.store');
+        Route::patch('/model/{model}/aktifkan', [ModelKlasifikasiController::class, 'activate'])->name('model.activate');
+        Route::post('/peserta/{peserta}/klasifikasi', [KlasifikasiController::class, 'peserta'])->name('klasifikasi.peserta');
+        Route::post('/angkatan/{angkatan}/klasifikasi', [KlasifikasiController::class, 'angkatan'])->name('klasifikasi.angkatan');
     });
     Route::get('/peserta/{peserta}', [PesertaController::class, 'show'])->name('peserta.show');
     Route::get('/angkatan/{angkatan}', [AngkatanController::class, 'show'])->name('angkatan.show');

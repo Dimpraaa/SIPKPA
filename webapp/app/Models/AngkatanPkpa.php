@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AngkatanPkpa extends Model
 {
@@ -28,16 +27,6 @@ class AngkatanPkpa extends Model
     public function peserta(): HasMany
     {
         return $this->hasMany(PesertaPkpa::class, 'angkatan_id');
-    }
-
-    public function versiAturan(): HasMany
-    {
-        return $this->hasMany(VersiAturan::class, 'angkatan_id')->orderByDesc('id');
-    }
-
-    public function versiAturanAktif(): HasOne
-    {
-        return $this->hasOne(VersiAturan::class, 'angkatan_id')->ofMany(['id' => 'max'], fn ($query) => $query->where('status', 'aktif'));
     }
 
     public function kurikulum(): BelongsTo

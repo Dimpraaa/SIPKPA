@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AngkatanPkpa;
+use App\Models\ModelKlasifikasi;
 use App\Models\PesertaPkpa;
 use App\Models\User;
-use App\Services\EvaluasiKelulusanService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -47,29 +47,29 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->create(['role' => 'manajemen']);
         $angkatan = AngkatanPkpa::factory()->create();
         $peserta = PesertaPkpa::factory()->for($angkatan, 'angkatan')->create();
-        $versi = app(EvaluasiKelulusanService::class)->buatVersiDefault($angkatan);
-        $aturan = $versi->aturan->first();
+        $model = ModelKlasifikasi::factory()->create();
         $this->actingAs($user);
 
-        foreach (['dashboard', 'angkatan.index', 'peserta.index', 'aturan.index', 'evaluasi.index'] as $route) {
-            $this->get(route($route))->assertOk()->assertDontSee('action="'.route('versi-aturan.store', $angkatan).'"', false)->assertDontSee('Tambah peserta')->assertDontSee('Evaluasi seluruh peserta');
+        foreach (['dashboard', 'angkatan.index', 'peserta.index', 'model.index', 'klasifikasi.index'] as $route) {
+            $this->get(route($route))->assertOk()->assertDontSee('Latih model baru')->assertDontSee('Tambah peserta')->assertDontSee('Klasifikasi semua peserta');
         }
-        $this->get(route('peserta.show', $peserta))->assertOk()->assertDontSee('Jalankan evaluasi');
+        $this->get(route('peserta.show', $peserta))->assertOk()->assertDontSee('Jalankan klasifikasi</button>', false);
+        $this->get(route('model.show', $model))->assertOk()->assertDontSee('Aktifkan model ini');
         foreach (['angkatan.create', 'peserta.create', 'penilaian.import', 'penilaian.template'] as $route) {
             $this->get(route($route))->assertForbidden();
         }
         foreach ([
             ['POST', route('angkatan.store')], ['PUT', route('angkatan.update', $angkatan)], ['DELETE', route('angkatan.destroy', $angkatan)],
             ['POST', route('peserta.store')], ['PUT', route('peserta.update', $peserta)], ['DELETE', route('peserta.destroy', $peserta)],
-            ['POST', route('penilaian.import.store')], ['POST', route('versi-aturan.store', $angkatan)], ['PATCH', route('versi-aturan.activate', $versi)],
-            ['POST', route('aturan.store', $versi)], ['PUT', route('aturan.update', $aturan)], ['PATCH', route('aturan.toggle', $aturan)],
-            ['POST', route('evaluasi.peserta', $peserta)], ['POST', route('evaluasi.angkatan', $angkatan)],
+            ['POST', route('penilaian.import.store')], ['POST', route('model.store')], ['PATCH', route('model.activate', $model)],
+            ['POST', route('klasifikasi.peserta', $peserta)], ['POST', route('klasifikasi.angkatan', $angkatan)],
         ] as [$method, $uri]) {
             $this->call($method, $uri)->assertForbidden();
         }
         $this->assertDatabaseCount('angkatan_pkpa', 1);
         $this->assertDatabaseCount('peserta_pkpa', 1);
-        $this->assertDatabaseCount('hasil_evaluasi', 0);
-        $this->assertDatabaseCount('versi_aturan', 1);
+        $this->assertDatabaseCount('hasil_klasifikasi', 0);
+        $this->assertDatabaseCount('model_klasifikasi', 1);
+        $this->assertFalse($model->fresh()->aktif);
     }
 }

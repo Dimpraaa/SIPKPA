@@ -32,7 +32,7 @@ class AcademicExcelExporter
                         $value = $row[$key] ?? null;
                         if (is_int($value) || is_float($value)) {
                             $sheet->setCellValueExplicit($cell, $value, DataType::TYPE_NUMERIC);
-                            $sheet->getStyle($cell)->getNumberFormat()->setFormatCode($key === 'no' ? '0' : ($key === 'persen_kehadiran' ? '0.00"%"' : '0.00'));
+                            $sheet->getStyle($cell)->getNumberFormat()->setFormatCode($key === 'no' ? '0' : (in_array($key, ['persen_kehadiran', 'peluang_lulus'], true) ? '0.00"%"' : '0.00'));
                             $sheet->getStyle($cell)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
                         } else {
                             $sheet->setCellValueExplicit($cell, $value ?? '—', DataType::TYPE_STRING);
@@ -55,12 +55,12 @@ class AcademicExcelExporter
                 foreach (array_keys($columns) as $index => $key) {
                     $column = Coordinate::stringFromColumnIndex($index + 1);
                     $sheet->getColumnDimension($column)->setWidth(match ($key) {
-                        'no' => 6, 'nama_lengkap' => 28, 'alasan' => 70, default => 19,
+                        'no' => 6, 'nama_lengkap' => 28, 'nilai_rendah' => 50, default => 19,
                     });
-                    if (in_array($key, ['nomor_peserta', 'nama_lengkap', 'angkatan', 'versi_aturan', 'waktu_evaluasi'], true)) {
+                    if (in_array($key, ['nomor_peserta', 'nama_lengkap', 'angkatan', 'model', 'waktu_klasifikasi'], true)) {
                         $sheet->getColumnDimension($column)->setAutoSize(true);
                     }
-                    if ($key === 'alasan' && $lastRow > 1) {
+                    if ($key === 'nilai_rendah' && $lastRow > 1) {
                         $sheet->getStyle($column.'2:'.$column.$lastRow)->getAlignment()->setWrapText(true);
                     }
                 }

@@ -79,8 +79,7 @@ class DatabaseSeeder extends Seeder
         });
 
         $this->call(LabelKelulusanSeeder::class);
-        $this->call(AturanEvaluasiSeeder::class);
 
-        $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, 250 peserta dan penilaian, serta aturan Forward Chaining Versi 2 (R1–R17) sebagai versi aktif tiap angkatan.');
+        $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, serta 250 peserta dan penilaian. Latih model di halaman Model Klasifikasi.');
     }
 }

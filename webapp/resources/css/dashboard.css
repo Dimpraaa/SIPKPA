@@ -58,35 +58,32 @@
     .dashboard-data-details { margin-top: auto; border-top: 1px solid var(--peserta-border); }
     .dashboard-page summary { @apply cursor-pointer rounded-sm text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600; }
     .dashboard-data-details > summary { @apply px-6 py-4; }
-    .dashboard-data-details[open] > summary, .dashboard-aturan-details[open] > summary { background: var(--surface-muted); }
-    .dashboard-data-details > summary:hover, .dashboard-aturan-details > summary:hover { color: var(--brand); }
+    .dashboard-data-details[open] > summary { background: var(--surface-muted); }
+    .dashboard-data-details > summary:hover { color: var(--brand); }
     .dashboard-detail-table { width: 100%; min-width: 86rem; }
     .dashboard-detail-table th, .dashboard-detail-table td { @apply px-4 py-3 text-xs tracking-normal normal-case; }
     .dashboard-detail-table thead { background: var(--surface-muted); }
     .dashboard-detail-table tbody th { @apply max-w-64 whitespace-normal text-sm font-medium; overflow-wrap: anywhere; }
-    .dashboard-evaluasi-section { @apply mb-6; }
-    .dashboard-evaluasi-section-heading { @apply flex flex-wrap items-center justify-between gap-3; }
-    .dashboard-evaluasi-layout { @apply grid min-w-0 items-center gap-8 p-6; grid-template-columns: minmax(13rem, .65fr) minmax(0, 1.35fr); }
-    .dashboard-evaluasi-layout-empty { grid-template-columns: minmax(0, 1fr); }
-    .dashboard-evaluasi-overview { @apply min-w-0; max-width: 42rem; }
-    .dashboard-evaluasi-summary { @apply grid grid-cols-2 gap-4 border-b border-slate-200 pb-4; }
-    .dashboard-evaluasi-summary > div { min-width: 0; }
-    .dashboard-evaluasi-summary dt { @apply text-xs leading-5 text-slate-600; }
-    .dashboard-evaluasi-summary dd { @apply mt-2 text-[32px] leading-10 font-medium tabular-nums; }
-    .dashboard-evaluasi-summary dd span { @apply text-xs font-normal tracking-normal text-slate-600; }
-    .dashboard-evaluasi-legend { @apply mt-5 grid gap-4 text-sm; }
-    .dashboard-evaluasi-legend > div { @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3; }
-    .dashboard-evaluasi-legend dt { @apply flex items-center gap-2 leading-6 text-slate-700; }
-    .dashboard-evaluasi-legend dd { @apply whitespace-nowrap leading-6 text-slate-600 tabular-nums; }
-    .dashboard-evaluasi-legend dd strong { @apply font-semibold text-slate-900; }
-    .dashboard-evaluasi-empty { @apply mt-5 text-sm leading-6 text-slate-600; }
+    .dashboard-klasifikasi-section { @apply mb-6; }
+    .dashboard-klasifikasi-section-heading { @apply flex flex-wrap items-center justify-between gap-3; }
+    .dashboard-klasifikasi-layout { @apply grid min-w-0 items-center gap-8 p-6; grid-template-columns: minmax(13rem, .65fr) minmax(0, 1.35fr); }
+    .dashboard-klasifikasi-layout-empty { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-klasifikasi-overview { @apply min-w-0; max-width: 42rem; }
+    .dashboard-klasifikasi-summary { @apply grid grid-cols-2 gap-4 border-b border-slate-200 pb-4; }
+    .dashboard-klasifikasi-summary > div { min-width: 0; }
+    .dashboard-klasifikasi-summary dt { @apply text-xs leading-5 text-slate-600; }
+    .dashboard-klasifikasi-summary dd { @apply mt-2 text-[32px] leading-10 font-medium tabular-nums; }
+    .dashboard-klasifikasi-summary dd span { @apply text-xs font-normal tracking-normal text-slate-600; }
+    .dashboard-klasifikasi-legend { @apply mt-5 grid gap-4 text-sm; }
+    .dashboard-klasifikasi-legend > div { @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3; }
+    .dashboard-klasifikasi-legend dt { @apply flex items-center gap-2 leading-6 text-slate-700; }
+    .dashboard-klasifikasi-legend dd { @apply whitespace-nowrap leading-6 text-slate-600 tabular-nums; }
+    .dashboard-klasifikasi-legend dd strong { @apply font-semibold text-slate-900; }
+    .dashboard-klasifikasi-empty { @apply mt-5 text-sm leading-6 text-slate-600; }
     .dashboard-recent > div { @apply flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-sm; }
     .dashboard-recent > div + div { border-top: 1px solid var(--peserta-border); }
     .dashboard-recent p { @apply mt-1 text-xs leading-5 text-slate-600; overflow-wrap: anywhere; }
     .dashboard-recent a { overflow-wrap: anywhere; }
-    .dashboard-aturan-details > summary { @apply px-6 py-4; color: var(--peserta-primary); }
-    .dashboard-aturan-details > summary span { @apply mt-1 block text-xs font-normal leading-5 text-slate-600; overflow-wrap: anywhere; }
-    .dashboard-aturan-body { @apply border-t p-6; border-color: var(--peserta-border); }
     .dashboard-page .metric-strip dd { @apply font-medium tracking-normal; }
 
     @media (max-width: 1279px) {
@@ -107,8 +104,8 @@
     }
 
     @media (max-width: 639px) {
-        .dashboard-evaluasi-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-        .dashboard-evaluasi-overview { width: 100%; }
+        .dashboard-klasifikasi-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+        .dashboard-klasifikasi-overview { width: 100%; }
     }
 
     @media (max-width: 479px) {
@@ -120,12 +117,12 @@
         .dashboard-stat-number { @apply text-3xl; }
         .dashboard-summary p { @apply min-h-15; }
         .dashboard-overview { @apply p-4; }
-        .dashboard-aturan-body, .dashboard-evaluasi-layout { @apply p-4; }
+        .dashboard-klasifikasi-layout { @apply p-4; }
         .dashboard-section-heading { @apply px-4; }
         .dashboard-chart-caption, .dashboard-recent > div { @apply px-4; }
-        .dashboard-chart-scroll, .dashboard-status-frame, .dashboard-data-details > summary, .dashboard-aturan-details > summary { @apply px-4; }
+        .dashboard-chart-scroll, .dashboard-status-frame, .dashboard-data-details > summary { @apply px-4; }
         .dashboard-actual-legend { @apply mx-4; }
-        .dashboard-evaluasi-summary dd { @apply text-2xl; }
-        .dashboard-evaluasi-legend { @apply text-xs; }
+        .dashboard-klasifikasi-summary dd { @apply text-2xl; }
+        .dashboard-klasifikasi-legend { @apply text-xs; }
     }
 }

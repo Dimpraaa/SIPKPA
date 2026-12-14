@@ -80,8 +80,8 @@ test('evaluation composition counts only evaluated participants and preserves ze
     const target = canvasContext();
     const root = {
         querySelector(selector) {
-            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, evaluasi: { labels: ['Lulus', 'Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'Masukan Ditolak'], values: [3, 0, 0, 0, 0] } }) };
-            return selector === '#evaluasi-chart' ? target.canvas : null;
+            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, klasifikasi: { labels: ['Lulus', 'Tidak Lulus'], values: [3, 0] } }) };
+            return selector === '#klasifikasi-chart' ? target.canvas : null;
         },
     };
 
@@ -90,10 +90,10 @@ test('evaluation composition counts only evaluated participants and preserves ze
         assert.equal(charts.length, 1);
         const [evaluation] = charts;
         assert.equal(evaluation.getDatasetMeta(0).type, 'doughnut');
-        assert.deepEqual(evaluation.data.datasets[0].data, [3, 0, 0, 0, 0]);
+        assert.deepEqual(evaluation.data.datasets[0].data, [3, 0]);
         assert.equal(evaluation.getDatasetMeta(0).data[1].circumference, 0);
         assert.ok(target.labels.includes('3'));
-        assert.ok(target.labels.includes('dievaluasi'));
+        assert.ok(target.labels.includes('diklasifikasi'));
         assert.equal(evaluation.options.animation, false);
     } finally {
         charts.forEach((chart) => chart.destroy());
@@ -104,8 +104,8 @@ test('evaluation tooltip shows conclusion, count and share of evaluated particip
     const target = canvasContext(208, 208);
     const root = {
         querySelector(selector) {
-            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, evaluasi: { labels: ['Lulus', 'Belum Lulus', 'Data Belum Lengkap', 'Evaluasi Ditunda', 'Masukan Ditolak'], values: [2, 1, 0, 0, 0] } }) };
-            return selector === '#evaluasi-chart' ? target.canvas : null;
+            if (selector === '#dashboard-chart-data') return { textContent: JSON.stringify({ ...data, klasifikasi: { labels: ['Lulus', 'Tidak Lulus'], values: [2, 1] } }) };
+            return selector === '#klasifikasi-chart' ? target.canvas : null;
         },
     };
 
@@ -115,7 +115,7 @@ test('evaluation tooltip shows conclusion, count and share of evaluated particip
         chart.tooltip.setActiveElements([{ datasetIndex: 0, index: 1 }], position);
         chart.update();
 
-        assert.deepEqual(chart.tooltip.title, ['Belum Lulus']);
+        assert.deepEqual(chart.tooltip.title, ['Tidak Lulus']);
         assert.deepEqual(chart.tooltip.body[0].lines, ['1 peserta (33,3%)']);
         assert.ok(target.labels.includes('3'));
         assert.ok(chart.tooltip.width <= target.canvas.width);

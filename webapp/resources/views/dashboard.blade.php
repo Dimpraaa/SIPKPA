@@ -1,4 +1,4 @@
-<x-layout title="Dasbor" description="Pantau kesiapan peserta dan tentukan tindak lanjut akademik." page="dashboard">
+<x-layout title="Dasbor" description="Pantau nilai, status resmi, dan hasil klasifikasi peserta." page="dashboard">
     @php($scope = $angkatanTerpilih ? ['angkatan_id' => $angkatanTerpilih->id] : [])
     <x-slot:actions>
         <a class="btn" href="{{ route('peserta.index', $angkatanTerpilih ? ['angkatan_id' => $angkatanTerpilih->id] : []) }}">Peserta &amp; Penilaian <x-icon name="arrow-right" /></a>
@@ -49,22 +49,22 @@
             </dd>
         </div>
         <div>
-            <dt>Status aktual ditetapkan <span class="dashboard-stat-icon"><x-icon name="evaluasi" /></span></dt>
+            <dt>Status resmi ditetapkan <span class="dashboard-stat-icon"><x-icon name="klasifikasi" /></span></dt>
             <dd><span class="dashboard-stat-number">{{ number_format($akademik['status_ditentukan'], 0, ',', '.') }}<span> / {{ number_format($ringkasan['peserta'], 0, ',', '.') }}</span></span>
                 <p>Lulus atau Tidak Lulus</p>
                 <a href="{{ route('peserta.index', $scope) }}">Lihat status peserta <x-icon name="arrow-right" /></a>
             </dd>
         </div>
         <div class="dashboard-stat-risk">
-            <dt>Perlu tindak lanjut <span class="dashboard-stat-icon"><x-icon name="warning" /></span></dt>
-            <dd><span class="dashboard-stat-number">{{ number_format($ringkasan['perhatian'], 0, ',', '.') }}</span>
-                <p>Berdasarkan evaluasi Forward Chaining terbaru</p>
+            <dt>Hasil Tidak Lulus <span class="dashboard-stat-icon"><x-icon name="warning" /></span></dt>
+            <dd><span class="dashboard-stat-number">{{ number_format($ringkasan['tidak_lulus'], 0, ',', '.') }}</span>
+                <p>Dari hasil klasifikasi terbaru</p>
                 <a href="{{ route('laporan.berisiko', $scope) }}">Peringatan Dini <x-icon name="arrow-right" /></a>
             </dd>
         </div>
     </dl>
 
-    <div class="dashboard-analysis-heading"><div><p class="eyebrow">Gambaran menyeluruh</p><h2>Analisis akademik</h2></div><p class="dashboard-research-note">Hasil evaluasi Forward Chaining menjadi bahan pemeriksaan staf; keputusan kelulusan resmi dicatat sebagai status aktual.</p></div>
+    <div class="dashboard-analysis-heading"><div><p class="eyebrow">Gambaran menyeluruh</p><h2>Analisis akademik</h2></div><p class="dashboard-research-note">Hasil klasifikasi menjadi bahan peninjauan staf. Keputusan kelulusan dicatat sebagai status resmi.</p></div>
 
     <div class="dashboard-visuals">
         <section class="peserta-workspace dashboard-chart-section" data-dashboard-chart="akademik" aria-labelledby="akademik-title">
@@ -86,10 +86,10 @@
             <p class="dashboard-chart-caption">Rata-rata lima nilai akademik, tanpa kehadiran.</p>
             <details class="dashboard-data-details" data-chart-fallback="akademik">
                 <summary>Rincian akademik</summary>
-                <div class="peserta-table-scroll" role="region" aria-label="Rincian nilai dan status aktual per angkatan" tabindex="0">
+                <div class="peserta-table-scroll" role="region" aria-label="Rincian nilai dan status resmi per angkatan" tabindex="0">
                     <table class="dashboard-detail-table">
-                        <caption class="sr-only">Nilai terkini peserta yang memiliki penilaian. Persentase kelulusan aktual hanya menghitung status yang sudah ditentukan.</caption>
-                        <thead><tr><th scope="col">Angkatan</th><th scope="col">Penilaian</th>@foreach ($features as $label)<th scope="col" class="text-right">{{ $label }}</th>@endforeach<th scope="col" class="text-right">Nilai akhir</th><th scope="col" class="text-right">Kelulusan aktual</th></tr></thead>
+                        <caption class="sr-only">Nilai terkini peserta yang memiliki penilaian. Persentase kelulusan resmi hanya menghitung status yang sudah ditentukan.</caption>
+                        <thead><tr><th scope="col">Angkatan</th><th scope="col">Penilaian</th>@foreach ($features as $label)<th scope="col" class="text-right">{{ $label }}</th>@endforeach<th scope="col" class="text-right">Nilai akhir</th><th scope="col" class="text-right">Kelulusan resmi</th></tr></thead>
                         <tbody>
                             @forelse ($tren as $item)
                                 <tr>
@@ -110,17 +110,17 @@
 
         <section class="peserta-workspace dashboard-chart-section" data-dashboard-chart="aktual" aria-labelledby="aktual-title">
             <div class="dashboard-section-heading">
-                <h2 id="aktual-title">Status Kelulusan Aktual</h2>
+                <h2 id="aktual-title">Status Resmi Peserta</h2>
                 <p>{{ $angkatanTerpilih?->nama_angkatan ?? 'Semua angkatan' }} · {{ number_format($ringkasan['peserta'], 0, ',', '.') }} peserta terdaftar</p>
             </div>
             @if ($ringkasan['peserta'] > 0)
-                <div class="dashboard-status-frame"><p hidden data-chart-loading="aktual" class="chart-loading" role="status">Memuat distribusi status…</p><canvas id="aktual-chart" role="img" aria-label="Status aktual: {{ $akademik['lulus'] }} Lulus, {{ $akademik['tidak_lulus'] }} Tidak Lulus, {{ $akademik['belum_ditentukan'] }} Belum Ditentukan, dan {{ $akademik['belum_dinilai'] }} belum dinilai."></canvas></div>
+                <div class="dashboard-status-frame"><p hidden data-chart-loading="aktual" class="chart-loading" role="status">Memuat distribusi status…</p><canvas id="aktual-chart" role="img" aria-label="Status resmi: {{ $akademik['lulus'] }} Lulus, {{ $akademik['tidak_lulus'] }} Tidak Lulus, {{ $akademik['belum_ditentukan'] }} Belum Ditentukan, dan {{ $akademik['belum_dinilai'] }} belum dinilai."></canvas></div>
                 <p hidden data-chart-error="aktual" role="status" class="dashboard-chart-error">Grafik tidak dapat dimuat. Buka rincian status untuk melihat angkanya.</p>
             @else
                 <div class="dashboard-chart-empty">Belum ada peserta.</div>
             @endif
             <details class="dashboard-data-details" data-chart-fallback="aktual">
-                <summary>Rincian status aktual</summary>
+                <summary>Rincian status resmi</summary>
                 <dl class="dashboard-actual-legend">
                     @foreach (['lulus' => 'Lulus', 'tidak_lulus' => 'Tidak Lulus', 'belum_ditentukan' => 'Belum Ditentukan', 'belum_dinilai' => 'Belum dinilai'] as $key => $label)
                         <div><dt><span aria-hidden="true"></span>{{ $label }}</dt><dd>{{ number_format($akademik[$key], 0, ',', '.') }} <span class="font-normal text-slate-600">peserta · {{ $ringkasan['peserta'] > 0 ? number_format($akademik[$key] / $ringkasan['peserta'] * 100, 1, ',', '.') : '—' }}{{ $ringkasan['peserta'] > 0 ? '%' : '' }}</span></dd></div>
@@ -130,51 +130,51 @@
             </details>
         </section>
     </div>
-    <noscript><p class="dashboard-chart-error">JavaScript diperlukan untuk grafik. Angka tersedia pada rincian akademik, status aktual, dan legenda evaluasi.</p></noscript>
+    <noscript><p class="dashboard-chart-error">JavaScript diperlukan untuk grafik. Angka tersedia pada rincian akademik, status resmi, dan keterangan hasil klasifikasi.</p></noscript>
 
-    <section class="peserta-workspace dashboard-evaluasi-section" aria-labelledby="dashboard-evaluasi-title" data-dashboard-chart="evaluasi">
-        <div class="dashboard-section-heading dashboard-evaluasi-section-heading">
+    <section class="peserta-workspace dashboard-klasifikasi-section" aria-labelledby="dashboard-klasifikasi-title" data-dashboard-chart="klasifikasi">
+        <div class="dashboard-section-heading dashboard-klasifikasi-section-heading">
             <div>
-                <h2 id="dashboard-evaluasi-title">Hasil Evaluasi Forward Chaining</h2>
-                <p>{{ $angkatanTerpilih?->nama_angkatan ?? 'Semua angkatan' }} · Evaluasi terbaru per peserta</p>
+                <h2 id="dashboard-klasifikasi-title">Hasil Klasifikasi</h2>
+                <p>{{ $angkatanTerpilih?->nama_angkatan ?? 'Semua angkatan' }} · Hasil terbaru setiap peserta</p>
             </div>
-            <a class="peserta-import" href="{{ route('evaluasi.index', $scope) }}">Semua hasil <x-icon name="arrow-right" /></a>
+            <a class="peserta-import" href="{{ route('klasifikasi.index', $scope) }}">Semua hasil <x-icon name="arrow-right" /></a>
         </div>
-        <div @class(['dashboard-evaluasi-layout', 'dashboard-evaluasi-layout-empty' => $ringkasan['dievaluasi'] === 0])>
-            @if ($ringkasan['dievaluasi'] > 0)
+        <div @class(['dashboard-klasifikasi-layout', 'dashboard-klasifikasi-layout-empty' => $ringkasan['diklasifikasi'] === 0])>
+            @if ($ringkasan['diklasifikasi'] > 0)
                 <div class="dashboard-donut-frame">
-                    <p hidden data-chart-loading="evaluasi" class="chart-loading" role="status">Memuat hasil evaluasi…</p>
-                    <canvas id="evaluasi-chart" role="img" aria-label="{{ $ringkasan['dievaluasi'] }} peserta sudah dievaluasi. Jumlah setiap kesimpulan tersedia pada legenda."></canvas>
+                    <p hidden data-chart-loading="klasifikasi" class="chart-loading" role="status">Memuat hasil klasifikasi…</p>
+                    <canvas id="klasifikasi-chart" role="img" aria-label="{{ $ringkasan['diklasifikasi'] }} peserta sudah diklasifikasi. Jumlah setiap hasil tersedia pada legenda."></canvas>
                 </div>
             @endif
-            <div class="dashboard-evaluasi-overview">
-                <dl class="dashboard-evaluasi-summary">
-                    <div><dt>Sudah dievaluasi</dt><dd>{{ number_format($ringkasan['dievaluasi'], 0, ',', '.') }} <span>peserta</span></dd></div>
-                    <div><dt>Belum dievaluasi</dt><dd>{{ number_format($ringkasan['belum_evaluasi'], 0, ',', '.') }} <span>peserta</span></dd></div>
+            <div class="dashboard-klasifikasi-overview">
+                <dl class="dashboard-klasifikasi-summary">
+                    <div><dt>Sudah diklasifikasi</dt><dd>{{ number_format($ringkasan['diklasifikasi'], 0, ',', '.') }} <span>peserta</span></dd></div>
+                    <div><dt>Belum diklasifikasi</dt><dd>{{ number_format($ringkasan['belum_diklasifikasi'], 0, ',', '.') }} <span>peserta</span></dd></div>
                 </dl>
-                @if ($ringkasan['dievaluasi'] === 0)<p class="dashboard-evaluasi-empty">Belum ada hasil evaluasi tersimpan.</p>@endif
-                <dl class="dashboard-evaluasi-legend">
-                    @foreach ($statusEvaluasi as $label => $jumlah)
+                @if ($ringkasan['diklasifikasi'] === 0)<p class="dashboard-klasifikasi-empty">Belum ada hasil klasifikasi.</p>@endif
+                <dl class="dashboard-klasifikasi-legend">
+                    @foreach ($statusKlasifikasi as $label => $jumlah)
                         <div>
-                            <dt><span @class(['chart-swatch', match ($label) { 'Lulus' => 'bg-[#176b56]', 'Belum Lulus' => 'bg-[#a34545]', 'Data Belum Lengkap' => 'bg-[#a67529]', 'Evaluasi Ditunda' => 'bg-[#82948a]', default => 'bg-[#dce3dc]' }]) aria-hidden="true"></span>{{ $label }}</dt>
-                            <dd><strong>{{ number_format($jumlah, 0, ',', '.') }}</strong> peserta ({{ $ringkasan['dievaluasi'] > 0 ? number_format($jumlah / $ringkasan['dievaluasi'] * 100, 1, ',', '.').'%' : '—' }})</dd>
+                            <dt><span @class(['chart-swatch', $label === 'Lulus' ? 'bg-[#176b56]' : 'bg-[#a34545]']) aria-hidden="true"></span>{{ $label }}</dt>
+                            <dd><strong>{{ number_format($jumlah, 0, ',', '.') }}</strong> peserta ({{ $ringkasan['diklasifikasi'] > 0 ? number_format($jumlah / $ringkasan['diklasifikasi'] * 100, 1, ',', '.').'%' : '—' }})</dd>
                         </div>
                     @endforeach
                 </dl>
             </div>
         </div>
-        <p hidden data-chart-error="evaluasi" role="status" class="dashboard-chart-error">Grafik tidak dapat dimuat. Jumlah dan persentase tersedia pada legenda.</p>
+        <p hidden data-chart-error="klasifikasi" role="status" class="dashboard-chart-error">Grafik tidak dapat dimuat. Jumlah dan persentase tersedia pada legenda.</p>
         @if ($riwayat->isNotEmpty())
             <details class="dashboard-data-details">
-                <summary>Terakhir dievaluasi</summary>
+                <summary>Terakhir diklasifikasi</summary>
                 <div class="dashboard-recent">
                     @foreach ($riwayat as $item)
                         <div>
                             <div class="min-w-0">
                                 <a class="link" href="{{ route('peserta.show', $item->peserta) }}">{{ $item->peserta->nama_lengkap }}</a>
-                                <p>{{ $item->peserta->angkatan->nama_angkatan }} · {{ $item->versi?->kode_versi ?? 'Versi —' }} · Jejak {{ $item->ringkasanJejak() }} · <time datetime="{{ $item->waktu_evaluasi->toIso8601String() }}">{{ $item->waktu_evaluasi->format('d/m/Y H:i') }}</time></p>
+                                <p>{{ $item->peserta->angkatan->nama_angkatan }} · {{ $item->model->nama_model }} · Peluang Lulus {{ $item->persenLulus() }} · <time datetime="{{ $item->waktu_klasifikasi->toIso8601String() }}">{{ $item->waktu_klasifikasi->format('d/m/Y H:i') }}</time></p>
                             </div>
-                            <div><span class="sr-only">Hasil evaluasi: </span><x-status :value="$item->status" :compact="true" /></div>
+                            <div><span class="sr-only">Hasil klasifikasi: </span><x-status :value="$item->status" :compact="true" /></div>
                         </div>
                     @endforeach
                 </div>
@@ -182,18 +182,22 @@
         @endif
     </section>
 
-    <details class="peserta-workspace dashboard-aturan-details">
-        <summary>Pengujian aturan <span>{{ $pengujian['versi'] ? $pengujian['versi'] : ($angkatanTerpilih ? 'Belum ada versi aktif' : 'Pilih angkatan untuk cakupan aturan') }}</span></summary>
-        <div class="dashboard-aturan-body">
-            <p class="chart-note">Kesesuaian = kasus yang kesimpulannya (Lulus/Belum Lulus) sama dengan status aktual staf ÷ kasus yang dibandingkan. Cakupan aturan = aturan unik yang pernah dijalankan pada versi aktif ÷ seluruh aturan aktif versi tersebut.</p>
-            <dl class="metric-strip my-5">
-                <div><dt>Kesesuaian</dt><dd><x-score :value="$pengujian['kesesuaian']" :percentage="true" /></dd></div>
-                <div><dt>Kasus dibandingkan</dt><dd class="tabular-nums">{{ $pengujian['sesuai'] }} / {{ $pengujian['dibandingkan'] }}</dd></div>
-                <div><dt>Cakupan aturan</dt><dd><x-score :value="$pengujian['cakupan']" :percentage="true" /></dd></div>
-                <div><dt>Aturan dijalankan</dt><dd>{{ $pengujian['aturan_dijalankan'] ? implode(', ', $pengujian['aturan_dijalankan']) : '—' }} <span class="text-xs text-slate-500">dari {{ $pengujian['aturan_aktif'] }} aktif</span></dd></div>
-            </dl>
-            <a class="peserta-import mt-4" href="{{ route('aturan.index', $scope) }}">Aturan evaluasi <x-icon name="arrow-right" /></a>
+    <section class="peserta-workspace dashboard-model" aria-labelledby="dashboard-model-title">
+        <div class="dashboard-section-heading dashboard-klasifikasi-section-heading">
+            <div>
+                <h2 id="dashboard-model-title">Model yang dipakai</h2>
+                <p>{{ $modelAktif ? $modelAktif->nama_model.' · diuji dengan '.$modelAktif->jumlah_data_uji.' peserta yang tidak dipakai saat melatih' : 'Belum ada model aktif' }}</p>
+            </div>
+            <a class="peserta-import" href="{{ $modelAktif ? route('model.show', $modelAktif) : route('model.index') }}">{{ $modelAktif ? 'Hasil uji model' : 'Model klasifikasi' }} <x-icon name="arrow-right" /></a>
         </div>
-    </details>
+        @if ($modelAktif)
+            <dl class="metric-strip">
+                <div><dt>Akurasi</dt><dd><x-score :value="$modelAktif->akurasi" :percentage="true" /></dd></div>
+                <div><dt>Tidak Lulus yang terdeteksi</dt><dd><x-score :value="$modelAktif->metrik_kelas['Tidak Lulus']['recall']" :percentage="true" /></dd></div>
+                <div><dt>Ketepatan hasil Tidak Lulus</dt><dd><x-score :value="$modelAktif->metrik_kelas['Tidak Lulus']['presisi']" :percentage="true" /></dd></div>
+                <div><dt>F1 Tidak Lulus</dt><dd><x-score :value="$modelAktif->metrik_kelas['Tidak Lulus']['f1']" :percentage="true" /></dd></div>
+            </dl>
+        @endif
+    </section>
     <script id="dashboard-chart-data" type="application/json">{!! \Illuminate\Support\Js::encode($chartData) !!}</script>
 </x-layout>

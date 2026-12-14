@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PesertaRequest;
 use App\Models\AngkatanPkpa;
+use App\Models\HasilKlasifikasi;
+use App\Models\ModelKlasifikasi;
 use App\Models\PenilaianPkpa;
 use App\Models\PesertaPkpa;
 use App\Services\AcademicReportService;
+use App\Services\KlasifikasiService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,12 +34,9 @@ class PesertaController extends Controller
                 : $query->whereRelation('penilaian', 'status_aktual', $status))
             ->orderBy('nama_lengkap')->paginate(20)->withQueryString();
 
-        $angkatan = AngkatanPkpa::with('versiAturanAktif.aturan')->orderByDesc('tanggal_mulai')->get();
-
         return view('peserta.index', [
-            'peserta' => $peserta, 'angkatan' => $angkatan,
+            'peserta' => $peserta, 'angkatan' => AngkatanPkpa::orderByDesc('tanggal_mulai')->get(),
             'standards' => AcademicReportService::standards(),
-            'batasKehadiran' => $angkatan->mapWithKeys(fn (AngkatanPkpa $item): array => [$item->id => AcademicReportService::batasKehadiran($item)])->all(),
         ]);
     }
 
@@ -82,12 +82,15 @@ class PesertaController extends Controller
 
     public function show(PesertaPkpa $peserta, AcademicReportService $reports): View
     {
-        $peserta->load(['angkatan.kurikulum.materi', 'angkatan.versiAturanAktif.aturan', 'penilaian', 'evaluasiTerbaru.jejak.aturan', 'evaluasiTerbaru.versi', 'evaluasiTerbaru.petugas']);
+        $peserta->load(['angkatan.kurikulum.materi', 'penilaian', 'klasifikasiTerbaru.model:id,nama_model', 'klasifikasiTerbaru.petugas']);
 
         return view('peserta.show', [
             'peserta' => $peserta, 'features' => PenilaianPkpa::FEATURE_LABELS,
             'standards' => AcademicReportService::standardsFor($peserta), 'radarData' => $reports->radarData($peserta),
-            'riwayat' => $peserta->hasilEvaluasi()->with(['versi', 'petugas', 'jejak'])->orderByDesc('waktu_evaluasi')->orderByDesc('id')->paginate(10),
+            'nilaiKosong' => KlasifikasiService::nilaiKosong($peserta->penilaian),
+            'adaModelAktif' => ModelKlasifikasi::yangAktif() !== null,
+            'bagianData' => $peserta->dataModel()->pluck('bagian', 'model_id'),
+            'riwayat' => $peserta->hasilKlasifikasi()->select(HasilKlasifikasi::KOLOM_RINGKAS)->with(['model:id,nama_model', 'petugas'])->orderByDesc('waktu_klasifikasi')->orderByDesc('id')->paginate(10),
         ]);
     }
 
@@ -95,8 +98,8 @@ class PesertaController extends Controller
     {
         DB::transaction(function () use ($peserta): void {
             $peserta = PesertaPkpa::whereKey($peserta->id)->lockForUpdate()->firstOrFail();
-            if ($peserta->hasilEvaluasi()->exists()) {
-                throw ValidationException::withMessages(['peserta' => 'Peserta yang memiliki riwayat evaluasi tidak dapat dihapus.']);
+            if ($peserta->hasilKlasifikasi()->exists() || $peserta->dataModel()->exists() || DB::table('hasil_evaluasi')->where('peserta_id', $peserta->id)->exists()) {
+                throw ValidationException::withMessages(['peserta' => 'Peserta yang mempunyai riwayat hasil atau pernah dipakai untuk melatih model tidak dapat dihapus.']);
             }
             $peserta->penilaian()->delete();
             $peserta->delete();

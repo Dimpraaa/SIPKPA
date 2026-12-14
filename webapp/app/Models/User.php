@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -16,11 +15,6 @@ class User extends Authenticatable
     protected $fillable = ['nama_lengkap', 'email', 'password', 'role'];
 
     protected $hidden = ['password', 'remember_token'];
-
-    public function hasilEvaluasi(): HasMany
-    {
-        return $this->hasMany(HasilEvaluasi::class, 'petugas_id');
-    }
 
     /**
      * Get the attributes that should be cast.

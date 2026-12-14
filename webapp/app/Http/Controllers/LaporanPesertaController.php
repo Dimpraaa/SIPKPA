@@ -20,11 +20,6 @@ class LaporanPesertaController extends Controller
     {
         $data = $this->data($request, true);
         $data['features'] = array_map(fn (string $label): string => str_replace(' (%)', '', $label), PenilaianPkpa::FEATURE_LABELS);
-        $data['rows'] = array_map(function (array $row): array {
-            $row['indikator'] = array_keys(array_filter($row['standards'], fn (int|float $minimum, string $key): bool => $row[$key] !== null && $row[$key] < $minimum, ARRAY_FILTER_USE_BOTH));
-
-            return $row;
-        }, $data['rows']);
 
         return view('laporan.berisiko', $data);
     }
@@ -45,7 +40,7 @@ class LaporanPesertaController extends Controller
                 return [
                     'id' => $angkatan->id, 'nama' => $angkatan->nama_angkatan,
                     'peserta' => $angkatan->peserta_count, 'dinilai' => (int) ($aggregate?->dinilai ?? 0),
-                    'rata_rata' => $aggregate !== null ? round((float) $aggregate->rata_rata, 2) : null,
+                    'rata_rata' => $aggregate?->rata_rata !== null ? round((float) $aggregate->rata_rata, 2) : null,
                     'lulus' => (int) ($aggregate?->lulus ?? 0), 'ditentukan' => (int) ($aggregate?->ditentukan ?? 0),
                 ];
             })->all();
@@ -88,7 +83,6 @@ class LaporanPesertaController extends Controller
         $filters = $request->validate([
             'angkatan_id' => ['nullable', 'integer', 'exists:angkatan_pkpa,id'],
             'q' => ['nullable', 'string', 'max:100'],
-            ...($risiko ? ['status' => ['nullable', 'in:'.implode(',', AcademicReportService::STATUS_PERHATIAN)]] : []),
         ]);
         $angkatan = AngkatanPkpa::with('kurikulum.materi')->orderByDesc('tanggal_mulai')->orderByDesc('id')->get();
         $selected = isset($filters['angkatan_id']) ? $angkatan->firstWhere('id', (int) $filters['angkatan_id']) : ($risiko ? null : $angkatan->first());
@@ -101,18 +95,18 @@ class LaporanPesertaController extends Controller
         $participants = $export ? $query->get() : $pagination->getCollection();
         $rows = $this->reports->rows($participants, $pagination ? ($pagination->currentPage() - 1) * $pagination->perPage() : 0);
         $columns = AcademicReportService::columns($risiko);
-        $pdfColumns = array_diff_key($columns, array_flip(['versi_aturan', 'waktu_evaluasi', 'alasan']));
+        $pdfColumns = array_diff_key($columns, array_flip($risiko ? ['waktu_klasifikasi'] : ['model', 'waktu_klasifikasi']));
 
         return [
-            'title' => $risiko ? 'Pemantauan Peserta Berisiko (Early Warning)' : 'Rekapitulasi Angkatan',
+            'title' => $risiko ? 'Peringatan Dini' : 'Rekapitulasi Angkatan',
             'description' => $risiko
-                ? 'Peserta dengan hasil evaluasi terbaru Belum Lulus, Data Belum Lengkap, Ditunda, atau Masukan Ditolak.'
-                : 'Rekap nilai, status aktual, dan hasil evaluasi Forward Chaining terbaru peserta per angkatan.',
-            'risiko' => $risiko, 'statusPerhatian' => AcademicReportService::STATUS_PERHATIAN,
+                ? 'Peserta dengan hasil klasifikasi terbaru Tidak Lulus.'
+                : 'Rekap nilai, status resmi, dan hasil klasifikasi terbaru peserta per angkatan.',
+            'risiko' => $risiko,
             'angkatan' => $angkatan, 'selected' => $selected, 'filters' => $filters,
             'rows' => $rows, 'columns' => $columns, 'pdfColumns' => $pdfColumns,
             'pagination' => $pagination, 'total' => $pagination?->total() ?? count($rows),
-            'standards' => AcademicReportService::standards($selected?->kurikulum, $selected ? AcademicReportService::batasKehadiran($selected) : null),
+            'standards' => AcademicReportService::standards($selected?->kurikulum),
             'printedAt' => now(), 'printedBy' => $request->user()->nama_lengkap,
         ];
     }
