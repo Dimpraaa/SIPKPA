@@ -80,6 +80,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(LabelKelulusanSeeder::class);
 
-        $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, serta 250 peserta dan penilaian. Latih model di halaman Model Klasifikasi.');
+        $this->command?->info('Data awal Propindo berhasil dibuat: 2 akun, 3 angkatan, serta 250 peserta dan penilaian. Latih model di halaman Opsi Pengembang.');
     }
 }

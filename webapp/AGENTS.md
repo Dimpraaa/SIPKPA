@@ -166,7 +166,7 @@ Pemanfaatan Algoritma Random Forest untuk Klasifikasi Status Kelulusan Peserta P
 
 ## 3. Luaran Wajib
 - Dasbor: proporsi hasil klasifikasi, nilai antar-angkatan, status resmi, dan ringkasan hasil uji model.
-- Halaman Model Klasifikasi (latih, hasil uji, aktifkan) dan Klasifikasi Kelulusan dengan rincian pohon.
+- Halaman Opsi Pengembang khusus admin akademik (latih, hasil uji, aktifkan model; tautan di bagian bawah sidebar) dan Klasifikasi Kelulusan dengan rincian pohon.
 - Laporan peringatan dini (hasil Tidak Lulus), rekapitulasi per angkatan, dan KHS individual (PDF & Excel).
 - Hasil klasifikasi tidak pernah mengubah `status_aktual`. Parameter dan seed model tidak diubah demi angka.
 

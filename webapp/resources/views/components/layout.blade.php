@@ -1,6 +1,6 @@
 @props(['title', 'description' => 'Pengelolaan akademik Pendidikan Khusus Profesi Advokat.', 'page' => null])
 @php
-    $section = request()->routeIs('model.*', 'klasifikasi.*') ? 'Klasifikasi Kelulusan' : (request()->routeIs('laporan.*') ? 'Pelaporan Akademik' : 'Ruang Akademik');
+    $section = request()->routeIs('pengembang.*') ? 'Opsi Pengembang' : (request()->routeIs('klasifikasi.*') ? 'Klasifikasi Kelulusan' : (request()->routeIs('laporan.*') ? 'Pelaporan Akademik' : 'Ruang Akademik'));
 @endphp
 
 <!DOCTYPE html>
@@ -40,7 +40,6 @@
                 'kurikulum.index' => ['Kurikulum PKPA', 'clipboard'],
                 'peserta.index' => ['Peserta & Penilaian', 'users'],
                 'klasifikasi.index' => ['Klasifikasi Kelulusan', 'klasifikasi'],
-                'model.index' => ['Model Klasifikasi', 'model'],
             ] as $route => [$label, $icon])
                 @php($active = request()->routeIs($route === 'dashboard' ? $route : explode('.', $route)[0].'.*'))
                 <a href="{{ route($route) }}" @if ($active) aria-current="page" @endif
@@ -65,6 +64,15 @@
                 </a>
             @endforeach
         </nav>
+
+        @if (auth()->user()->role === 'admin_akademik')
+            <nav class="sidebar-nav sidebar-developer" aria-label="Navigasi pengembang">
+                <a href="{{ route('pengembang.index') }}" @if (request()->routeIs('pengembang.*')) aria-current="page" @endif class="sidebar-link">
+                    <x-icon name="model" />
+                    <span>Opsi Pengembang</span>
+                </a>
+            </nav>
+        @endif
 
         <div class="sidebar-account">
             <div class="flex min-w-0 items-center gap-3">

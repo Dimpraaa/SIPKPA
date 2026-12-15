@@ -50,18 +50,19 @@ class AuthenticationTest extends TestCase
         $model = ModelKlasifikasi::factory()->create();
         $this->actingAs($user);
 
-        foreach (['dashboard', 'angkatan.index', 'peserta.index', 'model.index', 'klasifikasi.index'] as $route) {
-            $this->get(route($route))->assertOk()->assertDontSee('Latih model baru')->assertDontSee('Tambah peserta')->assertDontSee('Klasifikasi semua peserta');
+        foreach (['dashboard', 'angkatan.index', 'peserta.index', 'klasifikasi.index'] as $route) {
+            $this->get(route($route))->assertOk()->assertDontSee('Opsi Pengembang')->assertDontSee('Opsi pengembang')->assertDontSee('/opsi-pengembang')->assertDontSee('Latih model baru')->assertDontSee('Tambah peserta')->assertDontSee('Klasifikasi semua peserta');
         }
         $this->get(route('peserta.show', $peserta))->assertOk()->assertDontSee('Jalankan klasifikasi</button>', false);
-        $this->get(route('model.show', $model))->assertOk()->assertDontSee('Aktifkan model ini');
-        foreach (['angkatan.create', 'peserta.create', 'penilaian.import', 'penilaian.template'] as $route) {
+        foreach (['angkatan.create', 'peserta.create', 'penilaian.import', 'penilaian.template', 'pengembang.index', 'model.index'] as $route) {
             $this->get(route($route))->assertForbidden();
         }
+        $this->get(route('pengembang.show', $model))->assertForbidden();
+        $this->get(route('model.show', ['model' => $model->id]))->assertForbidden();
         foreach ([
             ['POST', route('angkatan.store')], ['PUT', route('angkatan.update', $angkatan)], ['DELETE', route('angkatan.destroy', $angkatan)],
             ['POST', route('peserta.store')], ['PUT', route('peserta.update', $peserta)], ['DELETE', route('peserta.destroy', $peserta)],
-            ['POST', route('penilaian.import.store')], ['POST', route('model.store')], ['PATCH', route('model.activate', $model)],
+            ['POST', route('penilaian.import.store')], ['POST', route('pengembang.store')], ['PATCH', route('pengembang.activate', $model)],
             ['POST', route('klasifikasi.peserta', $peserta)], ['POST', route('klasifikasi.angkatan', $angkatan)],
         ] as [$method, $uri]) {
             $this->call($method, $uri)->assertForbidden();

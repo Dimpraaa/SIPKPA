@@ -24,8 +24,6 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
     Route::get('/angkatan', [AngkatanController::class, 'index'])->name('angkatan.index');
     Route::get('/kurikulum', [KurikulumController::class, 'index'])->name('kurikulum.index');
     Route::get('/peserta', [PesertaController::class, 'index'])->name('peserta.index');
-    Route::get('/model', [ModelKlasifikasiController::class, 'index'])->name('model.index');
-    Route::get('/model/{model}', [ModelKlasifikasiController::class, 'show'])->name('model.show');
     Route::get('/klasifikasi', [KlasifikasiController::class, 'index'])->name('klasifikasi.index');
     Route::get('/klasifikasi/{hasil}', [KlasifikasiController::class, 'show'])->name('klasifikasi.show');
     Route::get('/laporan/berisiko', [LaporanPesertaController::class, 'berisiko'])->name('laporan.berisiko');
@@ -41,8 +39,12 @@ Route::middleware(['auth', 'role:admin_akademik,manajemen'])->group(function ():
         Route::post('/penilaian/import', [PenilaianImportController::class, 'store'])->name('penilaian.import.store');
         Route::get('/penilaian/template', [PenilaianImportController::class, 'template'])->name('penilaian.template');
         Route::resource('peserta', PesertaController::class)->except(['index', 'show'])->parameters(['peserta' => 'peserta']);
-        Route::post('/model', [ModelKlasifikasiController::class, 'store'])->name('model.store');
-        Route::patch('/model/{model}/aktifkan', [ModelKlasifikasiController::class, 'activate'])->name('model.activate');
+        Route::get('/opsi-pengembang', [ModelKlasifikasiController::class, 'index'])->name('pengembang.index');
+        Route::post('/opsi-pengembang/model', [ModelKlasifikasiController::class, 'store'])->name('pengembang.store');
+        Route::get('/opsi-pengembang/model/{model}', [ModelKlasifikasiController::class, 'show'])->name('pengembang.show');
+        Route::patch('/opsi-pengembang/model/{model}/aktifkan', [ModelKlasifikasiController::class, 'activate'])->name('pengembang.activate');
+        Route::redirect('/model', '/opsi-pengembang')->name('model.index');
+        Route::redirect('/model/{model}', '/opsi-pengembang/model/{model}')->name('model.show');
         Route::post('/peserta/{peserta}/klasifikasi', [KlasifikasiController::class, 'peserta'])->name('klasifikasi.peserta');
         Route::post('/angkatan/{angkatan}/klasifikasi', [KlasifikasiController::class, 'angkatan'])->name('klasifikasi.angkatan');
     });

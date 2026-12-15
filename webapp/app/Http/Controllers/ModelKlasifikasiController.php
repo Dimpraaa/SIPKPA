@@ -34,13 +34,13 @@ class ModelKlasifikasiController extends Controller
     {
         $model = $service->latih($request->validated('nama_model'), $request->user()->id);
 
-        return to_route('model.show', $model)->with('success', 'Model selesai dilatih dan diuji. Periksa hasil ujinya, lalu aktifkan bila akan dipakai.');
+        return to_route('pengembang.show', $model)->with('success', 'Model selesai dilatih dan diuji. Periksa hasil ujinya, lalu aktifkan bila akan dipakai.');
     }
 
     public function activate(ModelKlasifikasi $model, KlasifikasiService $service): RedirectResponse
     {
         $service->aktifkan($model);
 
-        return to_route('model.show', $model)->with('success', $model->nama_model.' sekarang dipakai untuk klasifikasi.');
+        return to_route('pengembang.show', $model)->with('success', $model->nama_model.' sekarang dipakai untuk klasifikasi.');
     }
 }

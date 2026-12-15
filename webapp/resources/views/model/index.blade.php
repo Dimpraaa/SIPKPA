@@ -1,4 +1,4 @@
-<x-layout title="Model Klasifikasi" description="Latih model, periksa hasil ujinya, lalu pilih model yang dipakai untuk klasifikasi." page="model">
+<x-layout title="Opsi Pengembang" description="Latih model klasifikasi, periksa hasil ujinya, lalu pilih model yang dipakai untuk klasifikasi." page="model">
     @php
         $isAdmin = auth()->user()->role === 'admin_akademik';
         $lulus = (int) ($jumlahData['Lulus'] ?? 0);
@@ -15,7 +15,7 @@
             <div class="model-active-score">
                 <span>Akurasi pada data uji</span>
                 <strong><x-score :value="$modelAktif->akurasi" :percentage="true" /></strong>
-                <a class="text-xs font-semibold underline underline-offset-4" href="{{ route('model.show', $modelAktif) }}">Lihat hasil uji</a>
+                <a class="text-xs font-semibold underline underline-offset-4" href="{{ route('pengembang.show', $modelAktif) }}">Lihat hasil uji</a>
             </div>
         </section>
     @else
@@ -30,7 +30,7 @@
                     <p>Data yang dipakai: peserta angkatan selesai dengan enam nilai lengkap dan status resmi Lulus atau Tidak Lulus. Saat ini ada <strong>{{ $lulus + $tidakLulus }} peserta</strong> ({{ $lulus }} Lulus, {{ $tidakLulus }} Tidak Lulus).</p>
                 </div>
             </div>
-            <form method="POST" action="{{ route('model.store') }}" data-busy class="grid gap-5">
+            <form method="POST" action="{{ route('pengembang.store') }}" data-busy class="grid gap-5">
                 @csrf
                 <div class="max-w-xl"><x-field name="nama_model" label="Nama model" placeholder="Contoh: Model Desember 2026" maxlength="255" /></div>
                 <p class="chart-note">Pengaturan model tetap: 100 pohon keputusan, 80% data untuk melatih, dan 20% data untuk menguji. Model baru belum dipakai sebelum diaktifkan.</p>
@@ -53,7 +53,7 @@
                             <td class="text-right"><x-score :value="$model->akurasi" :percentage="true" /></td>
                             <td class="text-right tabular-nums">{{ $model->matriks['TP'] }} dari {{ $model->matriks['TP'] + $model->matriks['FN'] }}</td>
                             <td>@if ($model->aktif)<x-status value="aktif" />@else<span class="text-xs text-slate-500">Tidak dipakai</span>@endif</td>
-                            <td class="text-right"><a class="peserta-detail whitespace-nowrap" href="{{ route('model.show', $model) }}" aria-label="Lihat hasil uji {{ $model->nama_model }}">Hasil uji</a></td>
+                            <td class="text-right"><a class="peserta-detail whitespace-nowrap" href="{{ route('pengembang.show', $model) }}" aria-label="Lihat hasil uji {{ $model->nama_model }}">Hasil uji</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="empty">Belum ada model. {{ $isAdmin ? 'Isi nama model, lalu pilih Latih dan uji model.' : 'Hasil uji tampil setelah admin akademik melatih model.' }}</td></tr>

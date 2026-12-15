@@ -14,11 +14,11 @@
     @endphp
     <x-slot:actions>
         <div class="flex flex-wrap items-center gap-3">
-            <a class="btn-secondary" href="{{ route('model.index') }}"><x-icon name="chevron-left" /> Daftar model</a>
+            <a class="btn-secondary" href="{{ route('pengembang.index') }}"><x-icon name="chevron-left" /> Daftar model</a>
             @if ($model->aktif)
                 <x-status value="aktif" />
             @elseif (auth()->user()->role === 'admin_akademik')
-                <form method="POST" action="{{ route('model.activate', $model) }}" data-busy>
+                <form method="POST" action="{{ route('pengembang.activate', $model) }}" data-busy>
                     @csrf
                     @method('PATCH')
                     <button type="submit" class="btn">Aktifkan model ini</button>

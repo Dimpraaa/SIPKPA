@@ -20,7 +20,7 @@
         <dl class="metric-strip">
             <div><dt>Peluang Lulus</dt><dd>{{ $hasil->persenLulus() }}</dd></div>
             <div><dt>Peluang Tidak Lulus</dt><dd>{{ $hasil->persenTidakLulus() }}</dd></div>
-            <div><dt>Model</dt><dd class="text-base! tracking-normal!"><a class="link" href="{{ route('model.show', $hasil->model) }}">{{ $hasil->model->nama_model }}</a></dd></div>
+            <div><dt>Model</dt><dd class="text-base! tracking-normal!">@if (auth()->user()->role === 'admin_akademik')<a class="link" href="{{ route('pengembang.show', $hasil->model) }}">{{ $hasil->model->nama_model }}</a>@else{{ $hasil->model->nama_model }}@endif</dd></div>
             <div><dt>Waktu dan petugas</dt><dd class="text-base! tracking-normal!">{{ $hasil->waktu_klasifikasi->format('d/m/Y H:i') }}</dd><p>{{ $hasil->petugas->nama_lengkap }}</p></div>
         </dl>
         <div class="grid gap-3 p-6 text-sm">

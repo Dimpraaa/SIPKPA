@@ -77,7 +77,7 @@ class KlasifikasiService
     {
         $model = ModelKlasifikasi::yangAktif();
         if ($model === null) {
-            throw ValidationException::withMessages(['klasifikasi' => 'Belum ada model aktif. Latih dan aktifkan model di halaman Model Klasifikasi.']);
+            throw ValidationException::withMessages(['klasifikasi' => 'Belum ada model aktif. Latih dan aktifkan model di halaman Opsi Pengembang.']);
         }
         [$lengkap, $belum] = $peserta->partition(fn (PesertaPkpa $item): bool => self::nilaiKosong($item->penilaian) === []);
         if ($lengkap->isEmpty()) {

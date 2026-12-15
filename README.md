@@ -6,11 +6,11 @@
 
 - Mengelola angkatan, kurikulum (materi dan KKM per materi), serta data peserta.
 - Mencatat nilai dan mengimpornya dari CSV atau Excel. Nilai kosong dibedakan dari nilai nol.
-- Melatih, menguji, dan mengaktifkan model (menu **Model Klasifikasi**). Halaman hasil uji memuat akurasi, confusion matrix, presisi, recall, F1 untuk kedua kelas, pembanding kelas terbanyak, dan seluruh data uji.
+- Melatih, menguji, dan mengaktifkan model di halaman **Opsi Pengembang** (khusus admin akademik; tautannya ada di bagian bawah sidebar, di atas nama akun). Alamat lama `/model` dialihkan ke `/opsi-pengembang`. Halaman hasil uji memuat akurasi, confusion matrix, presisi, recall, F1 untuk kedua kelas, pembanding kelas terbanyak, dan seluruh data uji.
 - Mengklasifikasi satu peserta atau satu angkatan berjalan (menu **Klasifikasi Kelulusan**). Rincian hasil menampilkan jalur 100 pohon supaya dapat dihitung ulang dengan tangan.
 - Menampilkan peserta dengan hasil Tidak Lulus di **Peringatan Dini**.
 - Menyusun rekapitulasi PDF/Excel dan Kartu Hasil Studi (KHS).
-- Membedakan hak akses admin akademik (mengelola) dan manajemen (membaca).
+- Membedakan hak akses admin akademik (mengelola) dan manajemen (membaca; tidak dapat membuka Opsi Pengembang).
 
 ## Cara klasifikasi bekerja
 
@@ -124,7 +124,7 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 ### 4. Latih model pertama
 
-1. Masuk sebagai admin akademik dan buka **Model Klasifikasi**.
+1. Masuk sebagai admin akademik dan buka **Opsi Pengembang** di bagian bawah sidebar.
 2. Isi nama model, lalu pilih **Latih dan uji model**.
 3. Periksa hasil ujinya, lalu pilih **Aktifkan model ini**.
 4. Buka **Klasifikasi Kelulusan** dan pilih **Klasifikasi semua peserta** pada angkatan berjalan.

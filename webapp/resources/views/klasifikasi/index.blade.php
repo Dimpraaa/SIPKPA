@@ -13,7 +13,9 @@
                 <h2 class="mt-1 font-semibold">{{ $modelAktif?->nama_model ?? 'Belum ada model aktif' }}</h2>
                 <p class="mt-1 text-xs leading-5 text-slate-600">{{ $modelAktif ? 'Model membaca enam nilai peserta, lalu menghitung peluang Lulus dan Tidak Lulus.' : 'Klasifikasi dapat dijalankan setelah admin akademik melatih dan mengaktifkan model.' }}</p>
             </div>
-            <a href="{{ route('model.index') }}" class="peserta-import">Model klasifikasi <x-icon name="arrow-right" /></a>
+            @if ($isAdmin)
+                <a href="{{ route('pengembang.index') }}" class="peserta-import">Opsi pengembang <x-icon name="arrow-right" /></a>
+            @endif
         </div>
 
         @if ($isAdmin)

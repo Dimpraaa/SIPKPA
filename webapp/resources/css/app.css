@@ -101,6 +101,9 @@
         .sidebar-link { min-height: 44px; }
     }
     .sidebar-account { @apply mt-auto border-t px-3 pt-5; border-color: #355447; }
+    .sidebar-developer { @apply mt-auto mb-3; }
+    .sidebar-developer .sidebar-link { @apply text-xs; color: #adc6b7; }
+    .sidebar-developer + .sidebar-account { margin-top: 0; }
     .sidebar-account p:last-child { color: #adc6b7; }
     .account-initial { @apply flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold; background: #2b5141; color: #e4d0a4; }
     .sidebar-logout { @apply inline-flex min-h-10 items-center gap-2 text-xs font-medium hover:text-white; color: #b8cec1; }

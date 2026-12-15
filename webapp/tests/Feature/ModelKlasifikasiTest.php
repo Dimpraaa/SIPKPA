@@ -27,9 +27,9 @@ class ModelKlasifikasiTest extends TestCase
         $lama = ModelKlasifikasi::factory()->create(['aktif' => true]);
         $this->layanan();
         $this->actingAs(User::factory()->create());
-        $this->get(route('model.index'))->assertOk()->assertSee('10 peserta')->assertSee('5 Lulus, 5 Tidak Lulus');
+        $this->get(route('pengembang.index'))->assertOk()->assertSee('10 peserta')->assertSee('5 Lulus, 5 Tidak Lulus');
 
-        $this->post(route('model.store'), ['nama_model' => 'Model Baru'])->assertSessionHasNoErrors();
+        $this->post(route('pengembang.store'), ['nama_model' => 'Model Baru'])->assertSessionHasNoErrors();
 
         $model = ModelKlasifikasi::firstWhere('nama_model', 'Model Baru');
         Http::assertSent(fn (Request $request): bool => count($request['data']) === 10
@@ -38,10 +38,10 @@ class ModelKlasifikasiTest extends TestCase
         $this->assertFalse($model->aktif, 'Model baru tidak langsung dipakai.');
         $this->assertTrue($lama->fresh()->aktif);
         $this->assertSame([8, 2], [$model->data()->where('bagian', 'latih')->count(), $model->data()->where('bagian', 'uji')->count()]);
-        $this->get(route('model.show', $model))->assertOk()->assertSee('Confusion Matrix')->assertSee('Recall')->assertSee('Presisi')
+        $this->get(route('pengembang.show', $model))->assertOk()->assertSee('Confusion Matrix')->assertSee('Recall')->assertSee('Presisi')
             ->assertSee('Pembanding')->assertSee('1 dari 2 hasil benar.')->assertSee('Berbeda')->assertSee('tidak dibaca model');
 
-        $this->patch(route('model.activate', $model))->assertRedirect(route('model.show', $model));
+        $this->patch(route('pengembang.activate', $model))->assertRedirect(route('pengembang.show', $model));
 
         $this->assertSame([$model->id], ModelKlasifikasi::where('aktif', true)->pluck('id')->all());
     }
@@ -60,7 +60,7 @@ class ModelKlasifikasiTest extends TestCase
         }
         Http::fake();
 
-        $this->actingAs(User::factory()->create())->post(route('model.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
+        $this->actingAs(User::factory()->create())->post(route('pengembang.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
 
         Http::assertNothingSent();
         $this->assertDatabaseCount('model_klasifikasi', 0);
@@ -93,7 +93,7 @@ class ModelKlasifikasiTest extends TestCase
         $this->dataLatihan();
         $this->layanan($ubah);
 
-        $this->actingAs(User::factory()->create())->post(route('model.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
+        $this->actingAs(User::factory()->create())->post(route('pengembang.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
 
         $this->assertDatabaseCount('model_klasifikasi', 0);
         $this->assertDatabaseCount('data_model', 0);
@@ -104,7 +104,7 @@ class ModelKlasifikasiTest extends TestCase
         $this->dataLatihan();
         Http::fake(fn () => Http::failedConnection());
 
-        $this->actingAs(User::factory()->create())->post(route('model.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
+        $this->actingAs(User::factory()->create())->post(route('pengembang.store'), ['nama_model' => 'Model'])->assertSessionHasErrors('klasifikasi');
 
         $this->assertDatabaseCount('model_klasifikasi', 0);
     }

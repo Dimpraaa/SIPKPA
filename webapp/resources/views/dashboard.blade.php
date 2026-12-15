@@ -188,7 +188,9 @@
                 <h2 id="dashboard-model-title">Model yang dipakai</h2>
                 <p>{{ $modelAktif ? $modelAktif->nama_model.' · diuji dengan '.$modelAktif->jumlah_data_uji.' peserta yang tidak dipakai saat melatih' : 'Belum ada model aktif' }}</p>
             </div>
-            <a class="peserta-import" href="{{ $modelAktif ? route('model.show', $modelAktif) : route('model.index') }}">{{ $modelAktif ? 'Hasil uji model' : 'Model klasifikasi' }} <x-icon name="arrow-right" /></a>
+            @if (auth()->user()->role === 'admin_akademik')
+                <a class="peserta-import" href="{{ $modelAktif ? route('pengembang.show', $modelAktif) : route('pengembang.index') }}">{{ $modelAktif ? 'Hasil uji model' : 'Opsi pengembang' }} <x-icon name="arrow-right" /></a>
+            @endif
         </div>
         @if ($modelAktif)
             <dl class="metric-strip">
