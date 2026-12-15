@@ -102,6 +102,14 @@ Dari root repository:
 
 Perintah itu menyalakan Laravel di <http://127.0.0.1:8000> dan layanan klasifikasi di <http://127.0.0.1:8001>. Port dapat diatur dengan `SIPKPA_LARAVEL_PORT` dan `SIPKPA_ML_PORT`.
 
+Untuk pemakaian sehari-hari, jalankan `jalankan-sipkpa.ps1`. Skrip ini menyalakan MySQL bila belum menyala, Laravel, dan layanan klasifikasi, lalu membuka halaman login. Tekan `S` di jendelanya untuk menghentikan aplikasi dan layanan klasifikasi; MySQL dibiarkan menyala. Bila SIPKPA sudah berjalan, skrip hanya membuka browser.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\jalankan-sipkpa.ps1
+```
+
+Agar bisa diklik dari Start, jalankan sekali `powershell -NoProfile -ExecutionPolicy Bypass -File .\buat-shortcut-start.ps1`. Skrip itu membuat shortcut **SIPKPA** di Start Menu dan **Jalankan SIPKPA** di Desktop. Cari "SIPKPA" di Start, klik kanan, lalu pilih **Pin to Start**.
+
 Untuk menyalakannya sendiri, pakai dua terminal. Alamat layanan dibaca dari `ML_SERVICE_URL` di `webapp/.env`.
 
 ```powershell

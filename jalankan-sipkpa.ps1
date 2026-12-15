@@ -1,22 +1,11 @@
-@echo off
-rem Klik dua kali untuk menjalankan SIPKPA. Bagian atas ini batch; setelah penanda
-rem PS di bawah, isinya PowerShell yang dibaca dari file ini juga.
-rem Opsional: SIPKPA_LARAVEL_PORT (bawaan 8000) dan SIPKPA_ML_PORT (bawaan 8001).
-setlocal EnableExtensions DisableDelayedExpansion
-title SIPKPA
-set "SIPKPA_BAT=%~f0"
-set "SIPKPA_ROOT=%~dp0"
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:SIPKPA_BAT); . ([scriptblock]::Create($t.Substring($t.LastIndexOf('#'+'PS#')+4)))"
-if not errorlevel 1 exit /b 0
-echo.
-echo Tekan sembarang tombol untuk menutup jendela ini.
-pause >nul
-exit /b 1
-
-#PS#
+# Menjalankan SIPKPA: MySQL (bila mati), aplikasi Laravel, dan layanan klasifikasi Python.
+# Dijalankan lewat shortcut "SIPKPA" di Start atau Desktop. Dari terminal:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File .\jalankan-sipkpa.ps1
+# Opsional: SIPKPA_LARAVEL_PORT (bawaan 8000) dan SIPKPA_ML_PORT (bawaan 8001).
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$root = $env:SIPKPA_ROOT
+$root = $PSScriptRoot
+try { $Host.UI.RawUI.WindowTitle = 'SIPKPA' } catch {}
 $webapp = Join-Path $root 'webapp'
 $mlDir = Join-Path $root 'ml-service'
 $port = 8000
@@ -105,7 +94,7 @@ function Test-Ml { (Get-Page "http://127.0.0.1:$mlPort/health").Isi -match 'SIPK
 function Start-Ml {
     if (Test-Port '127.0.0.1' $mlPort) {
         if (Test-Ml) { Write-Info "Layanan klasifikasi sudah menyala di port $mlPort." }
-        else { $script:mlMasalah = "Port $mlPort sedang dipakai $(Get-PortOwner $mlPort), bukan oleh layanan klasifikasi SIPKPA. Tutup program itu, lalu jalankan file ini lagi." }
+        else { $script:mlMasalah = "Port $mlPort sedang dipakai $(Get-PortOwner $mlPort), bukan oleh layanan klasifikasi SIPKPA. Tutup program itu, lalu jalankan SIPKPA lagi." }
         return
     }
     if (-not (Test-Path -LiteralPath (Join-Path $mlDir 'main.py'))) { $script:mlMasalah = 'Folder ml-service tidak lengkap: main.py tidak ditemukan.'; return }
@@ -168,7 +157,7 @@ try {
     $url = "http://127.0.0.1:$port/login"
 
     # 1. Periksa semua syarat sebelum menyalakan apa pun.
-    if (-not (Test-Path -LiteralPath (Join-Path $webapp 'artisan'))) { throw 'Folder webapp tidak ditemukan. Letakkan file ini di folder utama proyek SIPKPA.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $webapp 'artisan'))) { throw 'Folder webapp tidak ditemukan. Letakkan jalankan-sipkpa.ps1 di folder utama proyek SIPKPA.' }
     if (-not (Test-Path -LiteralPath (Join-Path $webapp '.env'))) { throw 'File webapp\.env belum ada. Ikuti bagian pemasangan di README.md.' }
 
     $sudahJalan = $false
@@ -264,17 +253,17 @@ try {
     if ($web -or $ml -or $mysql) {
         Write-Host ''
         Write-Host 'CARA MENGHENTIKAN: klik jendela ini, lalu tekan tombol S. Aplikasi dan layanan klasifikasi ikut mati.' -ForegroundColor Yellow
-        if ($mysql) { Write-Host 'MySQL yang dinyalakan file ini ikut dimatikan. (Bila jendela ditutup dengan X, MySQL tetap menyala.)' }
+        if ($mysql) { Write-Host 'MySQL yang dinyalakan jendela ini ikut dimatikan. (Bila jendela ditutup dengan X, MySQL tetap menyala.)' }
         else { Write-Host 'MySQL sudah menyala sebelumnya, jadi dibiarkan menyala.' }
         Write-Host 'Biarkan jendela ini terbuka selama aplikasi dipakai.'
-        [Console]::TreatControlCAsInput = $true
+        try { [Console]::TreatControlCAsInput = $true } catch {}
         while ($true) {
             if (($web -and $web.HasExited) -or ($ml -and $ml.HasExited)) {
                 if (Test-BothStopped) { Write-Info 'SIPKPA dihentikan dari jendela lain.'; break }
             }
             if ($ml -and $ml.HasExited) {
                 $ml = $null
-                Show-MlWarning 'Layanan klasifikasi berhenti sendiri. Jalankan file ini sekali lagi untuk menyalakannya.'
+                Show-MlWarning 'Layanan klasifikasi berhenti sendiri. Jalankan SIPKPA sekali lagi untuk menyalakannya.'
             }
             if ($web -and $web.HasExited) { throw "Aplikasi berhenti sendiri. Lihat $log.out.log dan $log.err.log" }
             if ([Console]::KeyAvailable) {
@@ -292,7 +281,7 @@ try {
     Write-Host ''
     Write-Host "[GAGAL] $($_.Exception.Message)" -ForegroundColor Red
 } finally {
-    if ($web -or $ml -or $mysql) { Write-Host ''; Write-Info 'Menghentikan yang dinyalakan oleh file ini...' }
+    if ($web -or $ml -or $mysql) { Write-Host ''; Write-Info 'Menghentikan yang dinyalakan oleh jendela ini...' }
     Stop-Tree $web
     Stop-Tree $ml
     if ($hentikan) {
@@ -310,5 +299,11 @@ try {
         else { $kode = 1; Write-Host '[GAGAL] MySQL belum berhenti dan dibiarkan menyala agar data aman. Matikan lewat Laragon (Stop).' -ForegroundColor Red }
     }
     if ($web -or $ml -or $hentikan) { Write-Info 'Aplikasi dan layanan klasifikasi berhenti.' }
+}
+if ($kode -ne 0) {
+    # Jendela dari shortcut langsung tertutup, jadi tahan dulu supaya pesan terbaca.
+    Write-Host ''
+    Write-Host 'Tekan sembarang tombol untuk menutup jendela ini.'
+    try { [Console]::ReadKey($true) | Out-Null } catch { Start-Sleep -Seconds 30 }
 }
 exit $kode
